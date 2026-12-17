@@ -34,16 +34,25 @@ function createGameCard(game) {
 
   const title = document.createElement("h3");
   title.textContent = game.title;
+  card.append(title);
 
-  const meta = document.createElement("p");
-  meta.className = "game-meta";
-  meta.textContent = `${game.genre} · ${game.year}`;
+  const metaParts = [game.genre, game.year].filter(
+    (value) => value !== undefined && value !== null && value !== ""
+  );
+  if (metaParts.length > 0) {
+    const meta = document.createElement("p");
+    meta.className = "game-meta";
+    meta.textContent = metaParts.join(" · ");
+    card.append(meta);
+  }
 
-  const description = document.createElement("p");
-  description.className = "game-description";
-  description.textContent = game.description;
+  if (game.description) {
+    const description = document.createElement("p");
+    description.className = "game-description";
+    description.textContent = game.description;
+    card.append(description);
+  }
 
-  card.append(title, meta, description);
   return card;
 }
 

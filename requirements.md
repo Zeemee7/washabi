@@ -13,6 +13,12 @@
   - "Goblins 3"
 - The user can use a fuzzy text search: Only the games with a matching title are displayed.
 
+## Playnite integration
+- The user's game library present in [Playnite](github.com/JosefNemec/Playnite) is synchronized with the washabi game library:
+  - Games that are present in Playnite but not in washabi are added to washabi
+  - Games not in Playnite (anymore) but still in washabi are removed from washabi.
+  - Washabi's game metadata is taken from the game dataset in Playnite.
+
 ## Security
 - There is one single user.
 - The user can view their game library without authentication.

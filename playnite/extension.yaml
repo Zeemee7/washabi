@@ -1,0 +1,6 @@
+Id: washabi-exporter
+Name: washabi Library Exporter
+Author: washabi
+Version: 1.0
+Module: ExportWashabi.psm1
+Type: Script
