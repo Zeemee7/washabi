@@ -19,3 +19,5 @@
 
 ## Repository
 - Adhere to the guidelines of conventional commits, but use sentence case for the subject. Example: `feat: Add button`.
+- The repository is hosted on GitHub.
+- All dependencies of the project are kept up-to-date by Dependabot.

@@ -51,10 +51,13 @@ Static file server (e.g. python3 -m http.server)
   `description`.
 - **Current contents:** Doom, Dune 2, Goblins 3.
 
-### Hosting
+### Hosting and repository automation
 
-- Any static HTTP server can serve the repository root. The README documents
-  `python3 -m http.server 8000` for local use.
+- The repository is hosted on GitHub. Any static HTTP server can serve the
+  repository root; the README documents `python3 -m http.server 8000` for
+  local use.
+- `.github/dependabot.yml` configures GitHub Dependabot to check the
+  `github-actions` and `pip` ecosystems weekly for dependency updates.
 
 ## Security
 
@@ -77,3 +80,4 @@ Static file server (e.g. python3 -m http.server)
 - [0003 — No authentication for a single user](decisions/0003-no-authentication.md)
 - [0004 — Client-side fuzzy title search](decisions/0004-client-side-fuzzy-title-search.md)
 - [0005 — Retro terminal design and gamer-oriented language](decisions/0005-retro-terminal-design-for-nerdy-gamers.md)
+- [0006 — Dependabot for dependency updates](decisions/0006-dependabot-for-dependency-updates.md)

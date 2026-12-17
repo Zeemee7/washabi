@@ -28,10 +28,13 @@ python3 -m unittest discover -s tests
 ## Documentation
 
 - [Architecture](docs/architecture.md)
+- Hosted on GitHub; dependencies are kept up-to-date by Dependabot
+  (`.github/dependabot.yml`).
 - [Decisions](docs/decisions/)
   - [Static web app without a framework](docs/decisions/0001-static-web-app-without-framework.md)
   - [JSON file as game data source](docs/decisions/0002-json-file-as-data-source.md)
   - [No authentication for a single user](docs/decisions/0003-no-authentication.md)
   - [Client-side fuzzy title search](docs/decisions/0004-client-side-fuzzy-title-search.md)
   - [Retro terminal design and gamer-oriented language](docs/decisions/0005-retro-terminal-design-for-nerdy-gamers.md)
+  - [Dependabot for dependency updates](docs/decisions/0006-dependabot-for-dependency-updates.md)
 - [Requirements](requirements.md)
