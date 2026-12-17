@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>washabi — Game Library</title>
+    <meta name="description" content="The personal game library of washabi." />
+    <link rel="icon" href="assets/logo.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <img class="logo" src="assets/logo.svg" alt="" width="48" height="48" />
+      <div>
+        <h1>washabi</h1>
+        <p class="tagline">My game library</p>
+      </div>
+    </header>
+
+    <main>
+      <section aria-labelledby="library-heading">
+        <div class="section-heading">
+          <h2 id="library-heading">Games</h2>
+          <p id="game-count" class="game-count" aria-live="polite"></p>
+        </div>
+        <ul id="game-list" class="game-grid" aria-busy="true"></ul>
+        <p id="status" class="status" role="status"></p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>washabi — <em>Was habe ich?</em></p>
+    </footer>
+
+    <script src="app.js" type="module"></script>
+  </body>
+</html>

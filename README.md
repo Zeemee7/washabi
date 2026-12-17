@@ -1,0 +1,33 @@
+# washabi
+
+**washabi** — from the South German “Was habe ich?” (“What do I have?”) — is a
+small web application for viewing a personal game library in the browser.
+It currently lists **Doom**, **Dune 2**, and **Goblins 3**.
+
+The project has no authentication: it is built for a single user.
+
+## Running locally
+
+No build step or dependencies are required. Serve the repository root with any
+static web server, for example Python's built-in server:
+
+```sh
+python3 -m http.server 8000
+```
+
+Then open <http://localhost:8000>.
+
+## Tests
+
+```sh
+python3 -m unittest discover -s tests
+```
+
+## Documentation
+
+- [Architecture](docs/architecture.md)
+- [Decisions](docs/decisions/)
+  - [Static web app without a framework](docs/decisions/0001-static-web-app-without-framework.md)
+  - [JSON file as game data source](docs/decisions/0002-json-file-as-data-source.md)
+  - [No authentication for a single user](docs/decisions/0003-no-authentication.md)
+- [Requirements](requirements.md)
