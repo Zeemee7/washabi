@@ -17,7 +17,7 @@ authentication.
 Browser
   └── washabi web app (static files)
         ├── index.html        page shell and semantic structure
-        ├── styles.css        responsive visual design, wasabi theme
+        ├── styles.css        responsive dark terminal-inspired gamer theme
         ├── app.js            fetches data, renders game cards, fuzzy search, error state
         ├── assets/logo.svg   stylized wasabi root logo
         └── data/games.json   game library data
@@ -38,8 +38,11 @@ Static file server (e.g. python3 -m http.server)
 - **Accessibility:** semantic landmarks (`header`, `main`, `footer`), an
   `h1`–`h3` heading hierarchy, live status announcements, visible focus
   support via native controls, and reduced-motion handling.
-- **Design:** wasabi-inspired green palette, stylized wasabi root SVG logo,
-  card grid that reflows on small screens.
+- **Design:** dark retro-terminal theme aimed at nerdy gamers — wasabi-green
+  accents on a near-black grid background, system monospace typography,
+  glowing card hover, stylized wasabi root SVG logo, and gamer-oriented copy
+  with a fuzzy-search hint. The card grid reflows on small screens, and
+  contrast, focus visibility, and reduced-motion preferences are preserved.
 
 ### Data
 
@@ -73,3 +76,4 @@ Static file server (e.g. python3 -m http.server)
 - [0002 — JSON file as game data source](decisions/0002-json-file-as-data-source.md)
 - [0003 — No authentication for a single user](decisions/0003-no-authentication.md)
 - [0004 — Client-side fuzzy title search](decisions/0004-client-side-fuzzy-title-search.md)
+- [0005 — Retro terminal design and gamer-oriented language](decisions/0005-retro-terminal-design-for-nerdy-gamers.md)

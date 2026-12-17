@@ -13,34 +13,37 @@
       <img class="logo" src="assets/logo.svg" alt="" width="48" height="48" />
       <div>
         <h1>washabi</h1>
-        <p class="tagline">My game library</p>
+        <p class="tagline">// Player-one game stash</p>
       </div>
     </header>
 
     <main>
       <section aria-labelledby="library-heading">
         <div class="section-heading">
-          <h2 id="library-heading">Games</h2>
+          <h2 id="library-heading">Game stash</h2>
           <p id="game-count" class="game-count" aria-live="polite"></p>
         </div>
         <div class="search">
-          <label for="game-search">Search games</label>
+          <label for="game-search">Search the stash</label>
           <input
             id="game-search"
             type="search"
             name="search"
-            placeholder="Filter by title…"
+            placeholder="Type a title… e.g. dune2 or g3"
             autocomplete="off"
             spellcheck="false"
           />
+          <p class="search-hint">
+            Fuzzy search: characters just need to appear in order — <code>doom</code> or <code>g3</code> works.
+          </p>
         </div>
         <ul id="game-list" class="game-grid" aria-busy="true"></ul>
-        <p id="status" class="status" role="status"></p>
+        <p id="status" class="status" role="status">Loading library…</p>
       </section>
     </main>
 
     <footer class="site-footer">
-      <p>washabi — <em>Was habe ich?</em></p>
+      <p>washabi — <em>Was habe ich?</em> · made for nerdy gamers</p>
     </footer>
 
     <script src="app.js" type="module"></script>

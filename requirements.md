@@ -4,6 +4,7 @@
 - The project is called "washabi". The name is derived from the phrase “Was habe ich,” which is pronounced “Was hab' i” in the South German dialect.
 - The project's logo is a stylized wasabi root.
 - Users of the project are able to view their game library in a web browser.
+- The target audience for the design and language is nerdy gamers.
 
 ## Game Library
 - The game library consists of the following games:

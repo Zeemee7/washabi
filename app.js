@@ -65,7 +65,7 @@ function render() {
   }
 
   if (visibleGames.length === 0) {
-    status.textContent = "No games match your search.";
+    status.textContent = "No matches. Try fewer characters.";
   } else {
     status.textContent = "";
   }
@@ -83,7 +83,7 @@ async function loadLibrary() {
     list.setAttribute("aria-busy", "false");
   } catch (error) {
     list.setAttribute("aria-busy", "false");
-    status.textContent = "Could not load the game library. Please try again later.";
+    status.textContent = "Could not load the game library. Check your connection and reload.";
     status.classList.add("error");
     console.error("Failed to load game library:", error);
   }

@@ -1,13 +1,18 @@
 :root {
-  --bg: #f7f8f2;
-  --surface: #ffffff;
-  --text: #1f2a1b;
-  --muted: #5c6b55;
-  --accent: #6f9e34;
-  --accent-dark: #4f7523;
-  --border: #dfe5d4;
-  --shadow: 0 6px 20px rgba(31, 42, 27, 0.08);
-  --radius: 14px;
+  --bg: #0b100a;
+  --surface: #121a10;
+  --surface-raised: #182414;
+  --text: #e6f4d8;
+  --muted: #9db68d;
+  --accent: #9be05a;
+  --accent-dark: #6fbf3a;
+  --border: #2c3d25;
+  --danger: #ff8a7a;
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --glow: 0 0 18px rgba(155, 224, 90, 0.18);
+  --radius: 6px;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    "Liberation Mono", monospace;
 }
 
 * {
@@ -19,9 +24,14 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--mono);
   color: var(--text);
-  background: var(--bg);
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(circle at top right, rgba(155, 224, 90, 0.09), transparent 45%),
+    linear-gradient(rgba(155, 224, 90, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(155, 224, 90, 0.035) 1px, transparent 1px);
+  background-size: auto, 32px 32px, 32px 32px;
   line-height: 1.5;
 }
 
@@ -41,6 +51,7 @@ main,
 
 .logo {
   flex-shrink: 0;
+  filter: drop-shadow(0 0 10px rgba(155, 224, 90, 0.35));
 }
 
 .site-header h1 {
@@ -48,6 +59,8 @@ main,
   font-size: clamp(1.75rem, 4vw, 2.25rem);
   line-height: 1.1;
   letter-spacing: -0.02em;
+  text-transform: lowercase;
+  text-shadow: 0 0 16px rgba(155, 224, 90, 0.35);
 }
 
 .tagline {
@@ -70,42 +83,69 @@ main {
 
 .section-heading h2 {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: 1.15rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent);
 }
 
 .game-count {
   margin: 0;
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: 0.85rem;
 }
 
 .search {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
-  margin: 0 0 1.25rem;
+  gap: 0.4rem;
+  margin: 0 0 1.5rem;
 }
 
 .search label {
   color: var(--muted);
   font-size: 0.85rem;
   font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
 }
 
 .search input {
   width: 100%;
-  padding: 0.65rem 0.85rem;
+  padding: 0.7rem 0.9rem;
   font: inherit;
   color: var(--text);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius);
+  caret-color: var(--accent);
+}
+
+.search input::placeholder {
+  color: var(--muted);
+  opacity: 0.75;
 }
 
 .search input:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
   border-color: var(--accent);
+  box-shadow: var(--glow);
+}
+
+.search-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.search-hint code {
+  padding: 0.05rem 0.3rem;
+  color: var(--accent);
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-family: inherit;
 }
 
 .game-grid {
@@ -123,35 +163,39 @@ main {
   gap: 0.5rem;
   height: 100%;
   padding: 1.4rem;
-  background: var(--surface);
+  background: linear-gradient(180deg, var(--surface-raised), var(--surface));
   border: 1px solid var(--border);
   border-top: 4px solid var(--accent);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
 }
 
 .game-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 10px 26px rgba(31, 42, 27, 0.12);
+  border-color: var(--accent-dark);
+  box-shadow: var(--shadow), var(--glow);
 }
 
 .game-card h3 {
   margin: 0;
   font-size: 1.2rem;
+  color: var(--text);
 }
 
 .game-meta {
   margin: 0;
-  color: var(--accent-dark);
-  font-size: 0.85rem;
+  color: var(--accent);
+  font-size: 0.8rem;
   font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
 .game-description {
   margin: 0;
   color: var(--muted);
-  font-size: 0.95rem;
+  font-size: 0.9rem;
 }
 
 .status {
@@ -164,14 +208,14 @@ main {
 }
 
 .status.error {
-  color: #a3341f;
+  color: var(--danger);
 }
 
 .site-footer {
   padding: 1.5rem 0 2rem;
   border-top: 1px solid var(--border);
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: 0.8rem;
 }
 
 .site-footer p {

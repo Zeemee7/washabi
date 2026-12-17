@@ -1,7 +1,8 @@
 # washabi
 
 **washabi** — from the South German “Was habe ich?” (“What do I have?”) — is a
-small web application for viewing a personal game library in the browser.
+small web application for viewing a personal game library in the browser,
+designed for nerdy gamers with a dark retro-terminal look and playful copy.
 It currently lists **Doom**, **Dune 2**, and **Goblins 3**, and supports fuzzy
 title search to filter the library as you type.
 
@@ -32,4 +33,5 @@ python3 -m unittest discover -s tests
   - [JSON file as game data source](docs/decisions/0002-json-file-as-data-source.md)
   - [No authentication for a single user](docs/decisions/0003-no-authentication.md)
   - [Client-side fuzzy title search](docs/decisions/0004-client-side-fuzzy-title-search.md)
+  - [Retro terminal design and gamer-oriented language](docs/decisions/0005-retro-terminal-design-for-nerdy-gamers.md)
 - [Requirements](requirements.md)
