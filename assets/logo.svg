@@ -1,10 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Washabi wasabi root logo">
-  <g transform="rotate(-20 32 32)">
-    <path d="M32 4c14 0 22 11 22 26 0 12-6 20-12 26l-4 4h-12l-4-4C16 50 10 42 10 30 10 15 18 4 32 4z" fill="#8fbf4d"/>
-    <path d="M32 4c5 0 9 2 13 6-5-1-9 0-13 3-4-3-8-4-13-3 4-4 8-6 13-6z" fill="#b7d97a"/>
-    <path d="M27 60c0-8 1-14 5-18 4 4 5 10 5 18h-10z" fill="#d9e8a8"/>
-    <path d="M23 22c2 3 2 6 0 9M41 22c-2 3-2 6 0 9" stroke="#5f8f2e" stroke-width="2.5" stroke-linecap="round" fill="none"/>
-    <circle cx="26" cy="18" r="2" fill="#5f8f2e"/>
-    <circle cx="38" cy="18" r="2" fill="#5f8f2e"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="60 28 80 146" width="80" height="146">
+  
+  <path d="M100 32 C88 48 84 62 100 72 C116 62 112 48 100 32 Z" fill="#82C91E" />
+  <path d="M72 48 C64 62 72 78 92 78 C88 64 82 56 72 48 Z" fill="#5C940D" />
+  <path d="M128 48 C136 62 128 78 108 78 C112 64 118 56 128 48 Z" fill="#5C940D" />
+  
+  <polygon points="74,80 126,80 116,152 100,170 84,152" fill="#A9E34B" />
+  
+  <polygon points="74,80 100,80 100,170 84,152" fill="#94D82D" />
+  
+  <polygon points="82,98 100,88 118,98 100,108" fill="#5C940D" opacity="0.85" />
+  <polygon points="84,120 100,110 116,120 100,130" fill="#5C940D" opacity="0.7" />
+  <polygon points="88,140 100,132 112,140 100,148" fill="#5C940D" opacity="0.55" />
 </svg>
