@@ -2,7 +2,8 @@
 
 **washabi** — from the South German “Was habe ich?” (“What do I have?”) — is a
 small web application for viewing a personal game library in the browser.
-It currently lists **Doom**, **Dune 2**, and **Goblins 3**.
+It currently lists **Doom**, **Dune 2**, and **Goblins 3**, and supports fuzzy
+title search to filter the library as you type.
 
 The project has no authentication: it is built for a single user.
 
@@ -30,4 +31,5 @@ python3 -m unittest discover -s tests
   - [Static web app without a framework](docs/decisions/0001-static-web-app-without-framework.md)
   - [JSON file as game data source](docs/decisions/0002-json-file-as-data-source.md)
   - [No authentication for a single user](docs/decisions/0003-no-authentication.md)
+  - [Client-side fuzzy title search](docs/decisions/0004-client-side-fuzzy-title-search.md)
 - [Requirements](requirements.md)

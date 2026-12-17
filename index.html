@@ -23,6 +23,17 @@
           <h2 id="library-heading">Games</h2>
           <p id="game-count" class="game-count" aria-live="polite"></p>
         </div>
+        <div class="search">
+          <label for="game-search">Search games</label>
+          <input
+            id="game-search"
+            type="search"
+            name="search"
+            placeholder="Filter by title…"
+            autocomplete="off"
+            spellcheck="false"
+          />
+        </div>
         <ul id="game-list" class="game-grid" aria-busy="true"></ul>
         <p id="status" class="status" role="status"></p>
       </section>

@@ -1,6 +1,32 @@
 const list = document.getElementById("game-list");
 const status = document.getElementById("status");
 const count = document.getElementById("game-count");
+const search = document.getElementById("game-search");
+
+let games = [];
+
+function normalize(text) {
+  return text.toLowerCase().replace(/\s+/g, "");
+}
+
+function matchesQuery(title, query) {
+  const needle = normalize(query);
+  if (!needle) {
+    return true;
+  }
+
+  // Fuzzy match: every character of the query appears in the title in order.
+  let index = 0;
+  for (const character of normalize(title)) {
+    if (character === needle[index]) {
+      index += 1;
+      if (index === needle.length) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
 
 function createGameCard(game) {
   const card = document.createElement("li");
@@ -21,17 +47,40 @@ function createGameCard(game) {
   return card;
 }
 
+function pluralizeGames(amount) {
+  return `${amount} ${amount === 1 ? "game" : "games"}`;
+}
+
+function render() {
+  const query = search.value;
+  const visibleGames = games.filter((game) => matchesQuery(game.title, query));
+  const isFiltered = normalize(query) !== "";
+
+  list.replaceChildren(...visibleGames.map(createGameCard));
+
+  if (isFiltered) {
+    count.textContent = `${visibleGames.length} of ${pluralizeGames(games.length)}`;
+  } else {
+    count.textContent = pluralizeGames(games.length);
+  }
+
+  if (visibleGames.length === 0) {
+    status.textContent = "No games match your search.";
+  } else {
+    status.textContent = "";
+  }
+}
+
 async function loadLibrary() {
   try {
     const response = await fetch("data/games.json");
     if (!response.ok) {
       throw new Error(`HTTP ${response.status}`);
     }
-    const { games } = await response.json();
+    ({ games } = await response.json());
 
-    list.replaceChildren(...games.map(createGameCard));
+    render();
     list.setAttribute("aria-busy", "false");
-    count.textContent = `${games.length} ${games.length === 1 ? "game" : "games"}`;
   } catch (error) {
     list.setAttribute("aria-busy", "false");
     status.textContent = "Could not load the game library. Please try again later.";
@@ -39,5 +88,7 @@ async function loadLibrary() {
     console.error("Failed to load game library:", error);
   }
 }
+
+search.addEventListener("input", render);
 
 loadLibrary();

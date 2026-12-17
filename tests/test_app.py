@@ -43,6 +43,7 @@ class LibraryTestCase(unittest.TestCase):
             html = response.read().decode()
             self.assertEqual(response.status, 200)
         self.assertIn("washabi", html)
+        self.assertIn('id="game-search"', html)
 
     def test_static_assets_are_served(self):
         for path in ("/styles.css", "/app.js", "/assets/logo.svg"):

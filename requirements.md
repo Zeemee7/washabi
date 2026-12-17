@@ -10,8 +10,11 @@
   - "Doom"
   - "Dune 2"
   - "Goblins 3"
-
+- The user can use a fuzzy text search: Only the games with a matching title are displayed.
 
 ## Security
 - There is one single user.
 - The user can view their game library without authentication.
+
+## Repository
+- Adhere to the guidelines of conventional commits, but use sentence case for the subject. Example: `feat: Add button`.

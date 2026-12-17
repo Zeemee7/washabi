@@ -18,7 +18,7 @@ Browser
   └── washabi web app (static files)
         ├── index.html        page shell and semantic structure
         ├── styles.css        responsive visual design, wasabi theme
-        ├── app.js            fetches data, renders game cards, error state
+        ├── app.js            fetches data, renders game cards, fuzzy search, error state
         ├── assets/logo.svg   stylized wasabi root logo
         └── data/games.json   game library data
 Static file server (e.g. python3 -m http.server)
@@ -31,6 +31,10 @@ Static file server (e.g. python3 -m http.server)
 - **Rendering:** `app.js` fetches `data/games.json` on load and renders one
   card per game into a responsive CSS grid. A loading/error status message is
   shown if fetching fails.
+- **Search:** a labeled search input filters the in-memory game list live by
+  title using case-insensitive subsequence (fuzzy) matching. The count shows
+  the number of visible games, and an empty-state message appears when no
+  titles match.
 - **Accessibility:** semantic landmarks (`header`, `main`, `footer`), an
   `h1`–`h3` heading hierarchy, live status announcements, visible focus
   support via native controls, and reduced-motion handling.
@@ -68,3 +72,4 @@ Static file server (e.g. python3 -m http.server)
 - [0001 — Static web app without a framework](decisions/0001-static-web-app-without-framework.md)
 - [0002 — JSON file as game data source](decisions/0002-json-file-as-data-source.md)
 - [0003 — No authentication for a single user](decisions/0003-no-authentication.md)
+- [0004 — Client-side fuzzy title search](decisions/0004-client-side-fuzzy-title-search.md)
