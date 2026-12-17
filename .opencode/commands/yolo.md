@@ -1,0 +1,25 @@
+---
+# Slash command: /yolo
+description: Vibe-code new requirements added to requirements.md
+---
+
+# /yolo
+
+You are running the repo's `/yolo` command. This command triggers a workflow that autonomously plans and implements the requirements of the project, stated by the user in `requirements.md`.
+
+Go through the following steps one by one. Only focus on one step at a time. You may spawn subagents for that, if it's beneficial to maintain focus and role for the respective task.
+
+During the whole process, only ask the user for decisions or feedback if it's absolutely necessary. Make optimal decisions based on the available information and the best practices you are familiar with or can research regarding the specific issues at hand.
+
+1. Find out what changed in the file `requirements.md` in the repository root, compared to the last commit.
+2. Act as a senior UX designer. Ask yourself: Do the changed requirements lead to changes in the user experience/interface? If yes, make a concise, yet precise plan about what needs to change.
+3. Act as a senior software architect. Do the changed requirements or the planned user experience/interface demand changes in the general software architecture? If yes, make a concise, yet precise plan about what needs to change.
+4. Act as a senior software developer. Create an implementation plan, considering the changed requirements, and the plans generated in steps 3 and 4. Do not implement anything yet. Decide the most simple approach that leads to the goal. Use best practices of the respective technology or framework.
+5. Implement the implementation plan. Produce clean code that is comprehensible and elegant.
+6. Document every fundamental or disputable decision that has been made in `docs/decisions` (create if necessary). Create one markdown document per decision. Describe briefly and concisely
+   - the context of the decision,
+   - the evaluated options, each with their pros and cons,
+   - and the final decision with reasoning.
+7. Update `docs/architecture.md` (create if necessary), a document that describes the architecture (systems, components and their relations, technology and frameworks, actors) of the application.
+8. Update `README.md`, a document that briefly describes the project and links to the remaining documentation.
+9. Commit all changes. Adhere to the rules of conventional commits.
