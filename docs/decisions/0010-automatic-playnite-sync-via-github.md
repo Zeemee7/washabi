@@ -1,0 +1,49 @@
+# 0010 — Automatic Playnite sync via GitHub commits
+
+## Context
+
+The requirements now demand that synchronization happens automatically without
+user interaction when the user opens Playnite, after all libraries have been
+updated and metadata providers are done. The previous workflow required the
+user to export a JSON file from Playnite and run the Python sync CLI manually.
+The web app is static, versioned on GitHub, and deployed by GitHub Actions.
+
+## Options
+
+- **Add a backend sync API on the `simon-erhardt.de` server**
+  - Pros: Playnite could upload directly; server could update files without
+    GitHub involvement.
+  - Cons: requires a new authenticated service, persistent storage, a new
+    deployment unit, and token/secret management on the server. Contradicts
+    the project's deliberately serverless static architecture.
+- **Push directly from Playnite to the server via SSH/SFTP**
+  - Pros: no GitHub round-trip.
+  - Cons: requires SSH credentials and tooling on the Playnite Windows machine,
+    bypasses tests and version history, couples the extension to server paths,
+    and makes rollback harder.
+- **Commit an import bundle from Playnite to GitHub; let Actions run the sync**
+  - Pros: no new backend or server secret; reuses the existing Python mapping,
+    validation, atomic writes, and tests as the single source of truth; keeps
+    an auditable history; one atomic Git commit per sync; Playnite only needs
+    outbound HTTPS and a fine-grained token.
+  - Cons: requires internet access from Playnite, a fine-grained GitHub token
+    stored in local `config.json`, and asynchronous completion through Actions
+    (a few seconds to a minute after Playnite updates).
+
+## Decision
+
+The Playnite script extension defines an `OnLibraryUpdated` handler that runs
+automatically after Playnite finishes updating libraries and metadata. It
+builds an export bundle containing raw game records and copied cover images,
+then commits the bundle under `import/` in one atomic commit using the GitHub
+Git Data API. A push to `import/**` triggers the repository's GitHub Actions
+workflow, which runs `scripts/sync_playnite.py` (keeping all metadata mapping
+and validation in one place), commits `data/games.json` and
+`data/thumbnails/`, removes `import/`, runs the tests, and deploys the site.
+
+Configuration lives in `playnite/config.json` next to the extension module
+(git-ignored): a fine-grained PAT with `contents: write` for the repository,
+plus optional `repository` and `branch` overrides. The token stays on the
+user's machine. Errors are written to `playnite/sync.log` instead of showing
+blocking dialogs; a manual "Sync library to washabi" menu item and the
+existing offline export/CLI remain available for fallback.

@@ -8,6 +8,7 @@ import html
 import json
 import os
 import re
+import shutil
 import sys
 import tempfile
 import unicodedata
@@ -16,11 +17,15 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_OUTPUT = ROOT / "data" / "games.json"
+PLACEHOLDER_THUMBNAIL = "../assets/thumbnail-placeholder.svg"
 
 _TAG_RE = re.compile(r"<[^>]+>")
 _WHITESPACE_RE = re.compile(r"\s+")
 _YEAR_RE = re.compile(r"\b(\d{4})\b")
 _SLUG_RE = re.compile(r"[^a-z0-9]+")
+
+_THUMBNAIL_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif", ".svg"}
+_REMOTE_THUMBNAIL_PREFIXES = ("http://", "https://", "data:image/")
 
 
 def _first_value(game: dict[str, Any], *keys: str) -> Any:
@@ -44,6 +49,31 @@ def plain_text(value: Any) -> str:
     text = _TAG_RE.sub(" ", str(value))
     text = html.unescape(text)
     return _WHITESPACE_RE.sub(" ", text).strip()
+
+
+def resolve_thumbnail(value: Any, base_dir: Path) -> str | Path | None:
+    """Resolve a thumbnail to either a URL string or a local image file path."""
+    if value is None:
+        return None
+
+    text = str(value).strip()
+    if not text:
+        return None
+
+    if text.lower().startswith(_REMOTE_THUMBNAIL_PREFIXES):
+        return text
+
+    path = Path(text)
+    if not path.is_absolute():
+        path = base_dir / path
+    try:
+        path = path.resolve(strict=True)
+    except OSError:
+        return None
+
+    if not path.is_file() or path.suffix.lower() not in _THUMBNAIL_SUFFIXES:
+        return None
+    return path
 
 
 def extract_genres(value: Any) -> list[str]:
@@ -136,7 +166,9 @@ def extract_raw_games(data: Any) -> list[dict[str, Any]]:
     return raw_games
 
 
-def normalize_game(raw: dict[str, Any]) -> dict[str, Any]:
+def normalize_game(
+    raw: dict[str, Any], base_dir: Path | None = None
+) -> dict[str, Any]:
     title = plain_text(_first_value(raw, "Name", "name", "Title", "title"))
     if not title:
         raise ValueError("game has no title")
@@ -146,20 +178,38 @@ def normalize_game(raw: dict[str, Any]) -> dict[str, Any]:
         _first_value(raw, "Genres", "genres", "Genre", "genre")
     )
     year = extract_year(raw)
+    thumbnail = resolve_thumbnail(
+        _first_value(
+            raw,
+            "Thumbnail",
+            "thumbnail",
+            "ThumbnailPath",
+            "thumbnail_path",
+            "CoverImage",
+            "coverImage",
+            "cover_image",
+        ),
+        base_dir or Path.cwd(),
+    )
 
     return {
         "title": title,
         "genre": ", ".join(genres),
         "year": year,
         "description": description,
+        "thumbnail": thumbnail,
     }
 
 
-def build_library(raw_games: list[dict[str, Any]]) -> dict[str, Any]:
+def build_library(
+    raw_games: list[dict[str, Any]],
+    base_dir: Path | None = None,
+    thumbnail_copies: list[tuple[Path, str]] | None = None,
+) -> dict[str, Any]:
     games = []
     for index, raw in enumerate(raw_games):
         try:
-            games.append(normalize_game(raw))
+            games.append(normalize_game(raw, base_dir))
         except ValueError as error:
             raise ValueError(f"Game at index {index}: {error}") from error
 
@@ -172,6 +222,21 @@ def build_library(raw_games: list[dict[str, Any]]) -> dict[str, Any]:
         count = slug_counts.get(base_slug, 0) + 1
         slug_counts[base_slug] = count
         game_id = base_slug if count == 1 else f"{base_slug}-{count}"
+
+        thumbnail = game["thumbnail"]
+        if isinstance(thumbnail, Path):
+            suffix = (
+                ".jpg"
+                if thumbnail.suffix.lower() == ".jpeg"
+                else thumbnail.suffix.lower()
+            )
+            filename = f"{game_id}{suffix}"
+            thumbnail_url = f"thumbnails/{filename}"
+            if thumbnail_copies is not None:
+                thumbnail_copies.append((thumbnail, filename))
+        else:
+            thumbnail_url = thumbnail or PLACEHOLDER_THUMBNAIL
+
         library_games.append(
             {
                 "id": game_id,
@@ -179,6 +244,7 @@ def build_library(raw_games: list[dict[str, Any]]) -> dict[str, Any]:
                 "genre": game["genre"],
                 "year": game["year"],
                 "description": game["description"],
+                "thumbnail": thumbnail_url,
             }
         )
 
@@ -201,25 +267,62 @@ def load_existing_games(output_path: Path) -> dict[str, dict[str, Any]]:
     }
 
 
-def write_library(library: dict[str, Any], output_path: Path) -> None:
+def write_library(
+    library: dict[str, Any],
+    output_path: Path,
+    thumbnail_copies: list[tuple[Path, str]] | None = None,
+) -> None:
     output_path.parent.mkdir(parents=True, exist_ok=True)
     payload = json.dumps(library, indent=2, ensure_ascii=False) + "\n"
 
-    descriptor, temp_name = tempfile.mkstemp(
-        dir=output_path.parent, prefix=".games-", suffix=".tmp", text=True
+    thumbnails_dir = output_path.parent / "thumbnails"
+    staging_dir: Path | None = Path(
+        tempfile.mkdtemp(dir=output_path.parent, prefix=".thumbnails-")
     )
+    temp_name: str | None = None
+    backup_dir: Path | None = None
+
     try:
+        for source, filename in thumbnail_copies or []:
+            shutil.copyfile(source, staging_dir / filename)
+
+        descriptor, temp_name = tempfile.mkstemp(
+            dir=output_path.parent, prefix=".games-", suffix=".tmp", text=True
+        )
         with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
             handle.write(payload)
             handle.flush()
             os.fsync(handle.fileno())
-        os.replace(temp_name, output_path)
-    except BaseException:
+
+        if thumbnails_dir.exists():
+            backup_dir = Path(
+                tempfile.mkdtemp(dir=output_path.parent, prefix=".thumbnails-old-")
+            )
+            os.rmdir(backup_dir)
+            os.replace(thumbnails_dir, backup_dir)
+
         try:
-            os.unlink(temp_name)
-        except OSError:
-            pass
-        raise
+            os.replace(staging_dir, thumbnails_dir)
+            staging_dir = None
+            os.replace(temp_name, output_path)
+            temp_name = None
+        except BaseException:
+            if thumbnails_dir.exists():
+                shutil.rmtree(thumbnails_dir, ignore_errors=True)
+            if backup_dir is not None and backup_dir.exists():
+                os.replace(backup_dir, thumbnails_dir)
+                backup_dir = None
+            raise
+    finally:
+        if temp_name is not None:
+            try:
+                os.unlink(temp_name)
+            except OSError:
+                pass
+        if staging_dir is not None and staging_dir.exists():
+            shutil.rmtree(staging_dir, ignore_errors=True)
+        if backup_dir is not None and backup_dir.exists():
+            shutil.rmtree(backup_dir, ignore_errors=True)
 
 
 def sync(
@@ -230,7 +333,10 @@ def sync(
     output_path = Path(output_path)
 
     data = json.loads(source_path.read_text(encoding="utf-8"))
-    library = build_library(extract_raw_games(data))
+    thumbnail_copies: list[tuple[Path, str]] = []
+    library = build_library(
+        extract_raw_games(data), source_path.parent, thumbnail_copies
+    )
 
     previous = load_existing_games(output_path)
     current = {game["id"]: game for game in library["games"]}
@@ -247,7 +353,7 @@ def sync(
         if game_id in previous and previous[game_id] != game
     ]
 
-    write_library(library, output_path)
+    write_library(library, output_path, thumbnail_copies)
 
     return {
         "added": added,

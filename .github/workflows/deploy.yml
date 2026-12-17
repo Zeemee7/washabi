@@ -1,0 +1,80 @@
+name: Sync and Deploy
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-and-deploy
+  cancel-in-progress: false
+
+jobs:
+  sync-and-deploy:
+    name: Sync and Deploy
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          # Use the workflow token so commits made below do not trigger a
+          # second workflow run. This run deploys the updated working tree.
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v6.2.0
+        with:
+          python-version: "3.12"
+
+      - name: Synchronize Playnite import
+        if: hashFiles('import/playnite-export.json') != ''
+        run: |
+          set -euo pipefail
+          python3 scripts/sync_playnite.py import/playnite-export.json
+          rm -rf import
+          python3 -m unittest discover -s tests
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "feat: Sync game library from Playnite"
+            git push origin "HEAD:${{ github.ref_name }}"
+          fi
+
+      - name: Run tests
+        if: hashFiles('import/playnite-export.json') == ''
+        run: python3 -m unittest discover -s tests
+
+      - name: Configure SSH
+        env:
+          DEPLOY_USER_PRIVATE_KEY: ${{ secrets.DEPLOY_USER_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          printf '%s\n' "$DEPLOY_USER_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          host="${{ vars.DEPLOY_HOST || 'games.simon-erhardt.de' }}"
+          ssh-keyscan -H "$host" >> ~/.ssh/known_hosts
+
+      - name: Deploy static site
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST || 'games.simon-erhardt.de' }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER || 'github-actions' }}
+        run: |
+          set -euo pipefail
+          release_dir="/opt/simon-erhardt.de/data/washabi"
+          ssh "$DEPLOY_USER@$DEPLOY_HOST" "mkdir -p '$release_dir/site'"
+          rsync -az --delete \
+            index.html styles.css app.js assets data \
+            "$DEPLOY_USER@$DEPLOY_HOST:$release_dir/site/"
+          scp deploy/docker-compose.yml "$DEPLOY_USER@$DEPLOY_HOST:$release_dir/docker-compose.yml"
+          ssh "$DEPLOY_USER@$DEPLOY_HOST" "cd '$release_dir' && docker compose up -d --pull always --force-recreate"

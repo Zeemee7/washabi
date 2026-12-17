@@ -25,3 +25,8 @@ Do not implement authentication. All resources are served publicly. If the
 project ever handles sensitive data or becomes write-capable, authentication
 should be reconsidered and added at that time (a static app could then be
 fronted by a reverse proxy or backed by an authenticated API).
+
+
+> **Update:** The library is now intentionally publicly accessible at
+> `games.simon-erhardt.de`. No authentication remains valid because the data is
+> read-only and non-sensitive (see [0011](0011-hosting-on-games-subdomain-behind-traefik.md)).

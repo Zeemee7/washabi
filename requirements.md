@@ -12,12 +12,18 @@
   - "Dune 2"
   - "Goblins 3"
 - The user can use a fuzzy text search: Only the games with a matching title are displayed.
+- Each game consists of the following metadata:
+  - Title
+  - Description
+  - Thumbnail
+- The game library is accessible from the internet, as part of [simon-erhardt.de](https://github.com/Zeemee7/simon-erhardt.de). It uses the subdomain `games.simon-erhardt.de`.
 
 ## Playnite integration
 - The user's game library present in [Playnite](github.com/JosefNemec/Playnite) is synchronized with the washabi game library:
   - Games that are present in Playnite but not in washabi are added to washabi
   - Games not in Playnite (anymore) but still in washabi are removed from washabi.
-  - Washabi's game metadata is taken from the game dataset in Playnite.
+  - Washabi's required game metadata is taken from the game dataset in Playnite.
+- The synchronization takes place automatically without any user interaction, when the user opens Playnite, after Playnite has updated all libraries and is done fetching metadata from its providers.
 
 ## Security
 - There is one single user.

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400" role="img" aria-label="Dune 2 thumbnail">
+  <defs>
+    <linearGradient id="dune-sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b1608"/>
+      <stop offset="0.55" stop-color="#b8661f"/>
+      <stop offset="1" stop-color="#f2c46b"/>
+    </linearGradient>
+    <linearGradient id="dune-sand" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d99338"/>
+      <stop offset="1" stop-color="#4a240d"/>
+    </linearGradient>
+  </defs>
+  <rect width="300" height="400" fill="url(#dune-sky)"/>
+  <circle cx="205" cy="126" r="44" fill="#ffe6a3" opacity="0.85"/>
+  <circle cx="205" cy="126" r="64" fill="#ffe6a3" opacity="0.18"/>
+  <path d="M0 230 C60 190 100 248 160 214 C210 186 250 224 300 198 L300 400 L0 400 Z" fill="#a65b1c"/>
+  <path d="M0 278 C70 236 128 296 190 258 C238 230 276 262 300 248 L300 400 L0 400 Z" fill="url(#dune-sand)"/>
+  <path d="M0 332 C80 300 140 344 220 316 C256 304 282 316 300 310 L300 400 L0 400 Z" fill="#3a1b0a"/>
+  <g stroke="#f2c46b" stroke-width="2" fill="none" opacity="0.55">
+    <path d="M28 168 L52 168 M40 156 L40 180"/>
+    <path d="M90 142 L114 142 M102 130 L102 154"/>
+    <path d="M258 96 L276 96 M267 87 L267 105"/>
+  </g>
+  <g font-family="monospace" text-anchor="middle">
+    <text x="150" y="80" fill="#ffe6a3" font-size="13" letter-spacing="5">THE SPICE MUST FLOW</text>
+    <text x="150" y="366" fill="#fff1cf" font-size="46" font-weight="700" letter-spacing="4">DUNE</text>
+    <text x="150" y="390" fill="#9be05a" font-size="22" font-weight="700" letter-spacing="4">II</text>
+  </g>
+</svg>

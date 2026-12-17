@@ -28,3 +28,7 @@ Store the library in `data/games.json` and render it client-side in `app.js`.
 Each game has an `id`, `title`, `genre`, `year`, and `description`. If the
 library later becomes editable or requires server-side business logic, this
 file can be replaced by an API without changing the page structure.
+
+
+> **Update:** [0009 — Thumbnails as static files](0009-thumbnails-as-static-files.md)
+> extends the game schema with a `thumbnail` field stored in `data/thumbnails/`.

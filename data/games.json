@@ -5,21 +5,24 @@
       "title": "Doom",
       "genre": "First-person shooter",
       "year": 1993,
-      "description": "The classic fast-paced demon-slaying shooter that defined the genre."
+      "description": "The classic fast-paced demon-slaying shooter that defined the genre.",
+      "thumbnail": "thumbnails/doom.svg"
     },
     {
       "id": "dune-2",
       "title": "Dune 2",
       "genre": "Real-time strategy",
       "year": 1992,
-      "description": "The seminal real-time strategy game of desert warfare and spice harvesting."
+      "description": "The seminal real-time strategy game of desert warfare and spice harvesting.",
+      "thumbnail": "thumbnails/dune-2.svg"
     },
     {
       "id": "goblins-3",
       "title": "Goblins 3",
       "genre": "Point-and-click adventure",
       "year": 1993,
-      "description": "A humorous puzzle adventure following the goblin Blount on his quest."
+      "description": "A humorous puzzle adventure following the goblin Blount on his quest.",
+      "thumbnail": "thumbnails/goblins-3.svg"
     }
   ]
 }

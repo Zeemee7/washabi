@@ -31,12 +31,16 @@ class LibraryTestCase(unittest.TestCase):
         titles = [game["title"] for game in data["games"]]
         self.assertEqual(titles, EXPECTED_GAMES)
 
-    def test_every_game_has_required_fields(self):
+    def test_every_game_has_required_metadata(self):
         with self.urlopen("/data/games.json") as response:
             data = json.load(response)
         for game in data["games"]:
-            for field in ("id", "title", "genre", "year", "description"):
+            for field in ("id", "title", "genre", "year", "description", "thumbnail"):
                 self.assertTrue(game.get(field), f"{game.get('title')} missing {field}")
+            thumbnail_path = "/data/" + game["thumbnail"]
+            with self.subTest(thumbnail=thumbnail_path), self.urlopen(thumbnail_path) as response:
+                self.assertEqual(response.status, 200)
+                self.assertTrue(response.read())
 
     def test_index_page_is_served_without_authentication(self):
         with self.urlopen("/") as response:
@@ -46,7 +50,12 @@ class LibraryTestCase(unittest.TestCase):
         self.assertIn('id="game-search"', html)
 
     def test_static_assets_are_served(self):
-        for path in ("/styles.css", "/app.js", "/assets/logo.svg"):
+        for path in (
+            "/styles.css",
+            "/app.js",
+            "/assets/logo.svg",
+            "/assets/thumbnail-placeholder.svg",
+        ):
             with self.subTest(path=path), self.urlopen(path) as response:
                 self.assertEqual(response.status, 200)
 

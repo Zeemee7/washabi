@@ -3,7 +3,11 @@ const status = document.getElementById("status");
 const count = document.getElementById("game-count");
 const search = document.getElementById("game-search");
 
+const PLACEHOLDER_THUMBNAIL = "../assets/thumbnail-placeholder.svg";
+const GAMES_URL = "data/games.json";
+
 let games = [];
+let libraryUrl = new URL(GAMES_URL, document.baseURI).href;
 
 function normalize(text) {
   return text.toLowerCase().replace(/\s+/g, "");
@@ -28,13 +32,41 @@ function matchesQuery(title, query) {
   return false;
 }
 
+function resolveThumbnail(path) {
+  const fallback = new URL(PLACEHOLDER_THUMBNAIL, libraryUrl).href;
+  try {
+    return new URL(path || PLACEHOLDER_THUMBNAIL, libraryUrl).href;
+  } catch {
+    return fallback;
+  }
+}
+
 function createGameCard(game) {
   const card = document.createElement("li");
   card.className = "game-card";
 
+  const thumbnail = document.createElement("img");
+  thumbnail.className = "game-thumbnail";
+  thumbnail.src = resolveThumbnail(game.thumbnail);
+  thumbnail.alt = "";
+  thumbnail.width = 300;
+  thumbnail.height = 400;
+  thumbnail.loading = "lazy";
+  thumbnail.decoding = "async";
+  thumbnail.addEventListener("error", () => {
+    const placeholder = resolveThumbnail(PLACEHOLDER_THUMBNAIL);
+    if (thumbnail.src !== placeholder) {
+      thumbnail.src = placeholder;
+    }
+  });
+  card.append(thumbnail);
+
+  const body = document.createElement("div");
+  body.className = "game-card-body";
+
   const title = document.createElement("h3");
   title.textContent = game.title;
-  card.append(title);
+  body.append(title);
 
   const metaParts = [game.genre, game.year].filter(
     (value) => value !== undefined && value !== null && value !== ""
@@ -43,16 +75,17 @@ function createGameCard(game) {
     const meta = document.createElement("p");
     meta.className = "game-meta";
     meta.textContent = metaParts.join(" · ");
-    card.append(meta);
+    body.append(meta);
   }
 
   if (game.description) {
     const description = document.createElement("p");
     description.className = "game-description";
     description.textContent = game.description;
-    card.append(description);
+    body.append(description);
   }
 
+  card.append(body);
   return card;
 }
 
@@ -82,10 +115,11 @@ function render() {
 
 async function loadLibrary() {
   try {
-    const response = await fetch("data/games.json");
+    const response = await fetch(GAMES_URL);
     if (!response.ok) {
       throw new Error(`HTTP ${response.status}`);
     }
+    libraryUrl = response.url || libraryUrl;
     ({ games } = await response.json());
 
     render();

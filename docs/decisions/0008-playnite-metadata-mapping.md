@@ -53,3 +53,8 @@ authoritative source for a full replacement of `data/games.json`:
   without a title) fails with a non-zero exit code and leaves the existing
   library file untouched. Atomic writes via temp file + replace ensure the
   served JSON is never partially written.
+
+
+> **Update:** The sync is now triggered automatically by Playnite and GitHub
+> Actions ([0010](0010-automatic-playnite-sync-via-github.md)), and the schema
+> additionally includes `thumbnail` ([0009](0009-thumbnails-as-static-files.md)).

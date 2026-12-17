@@ -95,6 +95,7 @@ class SyncPlayniteTestCase(unittest.TestCase):
                         "genre": "Action, First-person shooter",
                         "year": 1993,
                         "description": "The classic shooter & more",
+                        "thumbnail": "../assets/thumbnail-placeholder.svg",
                     },
                     {
                         "id": "half-life",
@@ -102,6 +103,7 @@ class SyncPlayniteTestCase(unittest.TestCase):
                         "genre": "Shooter",
                         "year": 1998,
                         "description": "",
+                        "thumbnail": "../assets/thumbnail-placeholder.svg",
                     },
                     {
                         "id": "pokemon-red",
@@ -109,6 +111,7 @@ class SyncPlayniteTestCase(unittest.TestCase):
                         "genre": "Adventure, RPG",
                         "year": 1996,
                         "description": "Catch 'em all",
+                        "thumbnail": "../assets/thumbnail-placeholder.svg",
                     },
                 ]
             },
@@ -141,6 +144,7 @@ class SyncPlayniteTestCase(unittest.TestCase):
                     "genre": "Strategy",
                     "year": 1992,
                     "description": "Spice",
+                    "thumbnail": "../assets/thumbnail-placeholder.svg",
                 }
             ],
         )
@@ -184,6 +188,71 @@ class SyncPlayniteTestCase(unittest.TestCase):
         with self.assertRaises(ValueError):
             sync_playnite.sync(source, self.output)
         self.assertEqual(self.read_output(), existing)
+
+    def test_copies_thumbnails_and_removes_stale_ones(self):
+        export_dir = self.work / "export"
+        thumbnails = export_dir / "thumbnails"
+        thumbnails.mkdir(parents=True)
+        cover = thumbnails / "doom-cover.png"
+        cover.write_bytes(b"fake-png-bytes")
+        source = export_dir / "playnite.json"
+        source.write_text(
+            json.dumps(
+                {
+                    "games": [
+                        {
+                            "Name": "Doom",
+                            "Description": "Rip and tear.",
+                            "Thumbnail": "thumbnails/doom-cover.png",
+                        }
+                    ]
+                }
+            ),
+            encoding="utf-8",
+        )
+        old_thumbnails = self.output.parent / "thumbnails"
+        old_thumbnails.mkdir()
+        (old_thumbnails / "stale.png").write_bytes(b"stale")
+
+        sync_playnite.sync(source, self.output)
+
+        self.assertEqual(
+            self.read_output()["games"][0]["thumbnail"], "thumbnails/doom.png"
+        )
+        self.assertEqual(
+            (self.output.parent / "thumbnails" / "doom.png").read_bytes(),
+            b"fake-png-bytes",
+        )
+        self.assertFalse((old_thumbnails / "stale.png").exists())
+
+    def test_supports_remote_thumbnails_and_placeholder_fallback(self):
+        source = self.write_source(
+            {
+                "games": [
+                    {
+                        "Name": "Doom",
+                        "Description": "Rip and tear.",
+                        "Thumbnail": "https://cdn.example.com/doom.jpg",
+                    },
+                    {
+                        "Name": "Dune 2",
+                        "Description": "Spice.",
+                        "Thumbnail": "thumbnails/missing.png",
+                    },
+                ]
+            }
+        )
+
+        sync_playnite.sync(source, self.output)
+
+        games = {game["title"]: game for game in self.read_output()["games"]}
+        self.assertEqual(
+            games["Doom"]["thumbnail"], "https://cdn.example.com/doom.jpg"
+        )
+        self.assertEqual(
+            games["Dune 2"]["thumbnail"], "../assets/thumbnail-placeholder.svg"
+        )
+        self.assertFalse((self.output.parent / "thumbnails" / "doom.jpg").exists())
 
     def test_cli_syncs_and_reports_changes(self):
         source = self.write_source(

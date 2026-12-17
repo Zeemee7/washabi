@@ -1,3 +1,10 @@
+> **Obsolete:** Superseded by
+> [0010 — Automatic Playnite sync via GitHub commits](../0010-automatic-playnite-sync-via-github.md).
+> The requirements now demand automatic synchronization from Playnite without
+> user interaction. The offline JSON export and Python sync CLI still exist as
+> the internal data transformation and manual fallback, but they are no longer
+> the primary user workflow.
+
 # 0007 — Playnite sync via offline JSON export
 
 ## Context
