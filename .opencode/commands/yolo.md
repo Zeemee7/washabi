@@ -5,7 +5,9 @@ description: Vibe-code new requirements added to requirements.md
 
 # /yolo
 
-You are running the repo's `/yolo` command. This command triggers a workflow that autonomously plans and implements the requirements of the project, stated by the user in `requirements.md`. IMPORTANT: This document is authoritative and all requirements stated there must be fulfilled ultimately. It must never be modified by an agent, only by the user.
+You are running the repo's `/yolo` command. This command triggers a workflow that autonomously plans and implements the requirements of the project, stated by the user in `requirements.md`.
+
+IMPORTANT: The `requirements.md` document is authoritative and all requirements stated there must be fulfilled ultimately. It must never be modified by an agent, only by the user. Without exception, all other documentation and code are merely a reflection of the most recently implemented requirements and are not binding.
 
 Go through the following steps one by one. Only focus on one step at a time. You may spawn subagents for that, if it's beneficial to maintain focus and role for the respective task.
 
