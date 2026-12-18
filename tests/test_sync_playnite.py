@@ -19,8 +19,8 @@ class SyncPlayniteTestCase(unittest.TestCase):
         self.output = self.work / "data" / "games.json"
         self.output.parent.mkdir(parents=True)
 
-    def write_source(self, data):
-        path = self.work / "playnite.json"
+    def write_source(self, data, name="playnite.json"):
+        path = self.work / name
         path.write_text(json.dumps(data), encoding="utf-8")
         return path
 
@@ -30,7 +30,7 @@ class SyncPlayniteTestCase(unittest.TestCase):
     def read_output(self):
         return json.loads(self.output.read_text(encoding="utf-8"))
 
-    def test_adds_updates_and_removes_games_from_playnite(self):
+    def test_adds_missing_removes_absent_and_keeps_existing_untouched(self):
         self.write_output(
             {
                 "games": [
@@ -92,10 +92,9 @@ class SyncPlayniteTestCase(unittest.TestCase):
                     {
                         "id": "doom",
                         "title": "Doom",
-                        "genre": "Action, First-person shooter",
-                        "year": 1993,
-                        "description": "The classic shooter & more",
-                        "thumbnail": "../assets/thumbnail-placeholder.svg",
+                        "genre": "Old genre",
+                        "year": 1990,
+                        "description": "Old description",
                     },
                     {
                         "id": "half-life",
@@ -104,6 +103,7 @@ class SyncPlayniteTestCase(unittest.TestCase):
                         "year": 1998,
                         "description": "",
                         "thumbnail": "../assets/thumbnail-placeholder.svg",
+                        "playniteId": None,
                     },
                     {
                         "id": "pokemon-red",
@@ -112,14 +112,80 @@ class SyncPlayniteTestCase(unittest.TestCase):
                         "year": 1996,
                         "description": "Catch 'em all",
                         "thumbnail": "../assets/thumbnail-placeholder.svg",
+                        "playniteId": None,
                     },
                 ]
             },
         )
         self.assertEqual(result["added"], ["Half-Life", "Pokémon Red"])
-        self.assertEqual(result["updated"], ["Doom"])
+        self.assertEqual(result["skipped"], ["Doom"])
         self.assertEqual(result["removed"], ["Dune 2", "Goblins 3"])
         self.assertEqual(result["total"], 3)
+
+    def test_matches_existing_games_by_playnite_id_across_renames(self):
+        self.write_output(
+            {
+                "games": [
+                    {
+                        "id": "old-title",
+                        "title": "Old Title",
+                        "genre": "Action",
+                        "year": 2000,
+                        "description": "Existing",
+                        "thumbnail": "../assets/thumbnail-placeholder.svg",
+                        "playniteId": "11111111-1111-1111-1111-111111111111",
+                    }
+                ]
+            }
+        )
+        source = self.write_source(
+            {
+                "games": [
+                    {
+                        "Id": "11111111-1111-1111-1111-111111111111",
+                        "Name": "New Title",
+                        "Description": "Changed",
+                    }
+                ]
+            }
+        )
+
+        result = sync_playnite.sync(source, self.output)
+
+        self.assertEqual(result["added"], [])
+        self.assertEqual(result["removed"], [])
+        self.assertEqual(result["skipped"], ["New Title"])
+        games = self.read_output()["games"]
+        self.assertEqual(len(games), 1)
+        self.assertEqual(games[0]["title"], "Old Title")
+
+    def test_different_playnite_ids_with_same_title_are_distinct(self):
+        self.write_output(
+            {
+                "games": [
+                    {
+                        "id": "doom",
+                        "title": "Doom",
+                        "genre": "",
+                        "year": None,
+                        "description": "",
+                        "thumbnail": "../assets/thumbnail-placeholder.svg",
+                        "playniteId": "old-id",
+                    }
+                ]
+            }
+        )
+        source = self.write_source(
+            {"games": [{"Id": "new-id", "Name": "Doom"}]}
+        )
+
+        result = sync_playnite.sync(source, self.output)
+
+        self.assertEqual(result["removed"], ["Doom"])
+        self.assertEqual(result["added"], ["Doom"])
+        games = self.read_output()["games"]
+        self.assertEqual(games[0]["id"], "doom")
+        self.assertEqual(games[0]["playniteId"], "new-id")
 
     def test_accepts_bare_array_with_lowercase_fields(self):
         source = self.write_source(
@@ -145,6 +211,7 @@ class SyncPlayniteTestCase(unittest.TestCase):
                     "year": 1992,
                     "description": "Spice",
                     "thumbnail": "../assets/thumbnail-placeholder.svg",
+                    "playniteId": None,
                 }
             ],
         )
@@ -165,6 +232,77 @@ class SyncPlayniteTestCase(unittest.TestCase):
         games = self.read_output()["games"]
         self.assertEqual([game["id"] for game in games], ["doom", "doom-2"])
 
+    def test_add_games_is_incremental_idempotent_and_resumable(self):
+        first_batch = self.write_source(
+            {
+                "games": [
+                    {
+                        "Id": "id-doom",
+                        "Name": "Doom",
+                        "Description": "Rip and tear.",
+                    }
+                ]
+            },
+            "batch-1.json",
+        )
+        second_batch = self.write_source(
+            {
+                "games": [
+                    {
+                        "Id": "id-doom",
+                        "Name": "Doom",
+                        "Description": "Changed description.",
+                    },
+                    {
+                        "Id": "id-dune",
+                        "Name": "Dune 2",
+                        "Description": "Spice.",
+                    },
+                ]
+            },
+            "batch-2.json",
+        )
+
+        first = sync_playnite.add_games(first_batch, self.output)
+        self.assertEqual(first["added"], ["Doom"])
+        self.assertEqual(first["total"], 1)
+
+        # Simulates a cancelled sync followed by a later run: Doom is
+        # already persisted and is not required to be transferred again.
+        second = sync_playnite.add_games(second_batch, self.output)
+        self.assertEqual(second["added"], ["Dune 2"])
+        self.assertEqual(second["skipped"], ["Doom"])
+        self.assertEqual(second["total"], 2)
+
+        games = {game["id"]: game for game in self.read_output()["games"]}
+        self.assertEqual(games["doom"]["description"], "Rip and tear.")
+        self.assertEqual(games["dune-2"]["playniteId"], "id-dune")
+
+        identity_source = self.write_source(
+            {
+                "games": [
+                    {"Id": "id-doom", "Name": "Doom"},
+                    {"Id": "id-dune", "Name": "Dune 2"},
+                ]
+            },
+            "identities.json",
+        )
+        reconciled = sync_playnite.reconcile_library(
+            identity_source, self.output
+        )
+        self.assertEqual(reconciled["removed"], [])
+        self.assertEqual(reconciled["total"], 2)
+
+        only_doom = self.write_source(
+            {"games": [{"Id": "id-doom", "Name": "Doom"}]},
+            "only-doom.json",
+        )
+        removed = sync_playnite.reconcile_library(only_doom, self.output)
+        self.assertEqual(removed["removed"], ["Dune 2"])
+        self.assertEqual(
+            [game["id"] for game in self.read_output()["games"]], ["doom"]
+        )
+
     def test_invalid_input_does_not_modify_existing_library(self):
         existing = {
             "games": [
@@ -182,6 +320,9 @@ class SyncPlayniteTestCase(unittest.TestCase):
         source = self.write_source({"games": [{"Description": "No title"}]})
         with self.assertRaises(ValueError):
             sync_playnite.sync(source, self.output)
+        self.assertEqual(self.read_output(), existing)
+        with self.assertRaises(ValueError):
+            sync_playnite.add_games(source, self.output)
         self.assertEqual(self.read_output(), existing)
 
         source.write_text("{ not json", encoding="utf-8")
@@ -201,6 +342,7 @@ class SyncPlayniteTestCase(unittest.TestCase):
                 {
                     "games": [
                         {
+                            "Id": "id-doom",
                             "Name": "Doom",
                             "Description": "Rip and tear.",
                             "Thumbnail": "thumbnails/doom-cover.png",
@@ -224,6 +366,46 @@ class SyncPlayniteTestCase(unittest.TestCase):
             b"fake-png-bytes",
         )
         self.assertFalse((old_thumbnails / "stale.png").exists())
+
+    def test_incremental_add_copies_only_new_thumbnails(self):
+        export_dir = self.work / "export"
+        thumbnails = export_dir / "thumbnails"
+        thumbnails.mkdir(parents=True)
+        (thumbnails / "doom.png").write_bytes(b"doom-cover")
+        source = export_dir / "playnite-export.json"
+        source.write_text(
+            json.dumps(
+                {
+                    "games": [
+                        {
+                            "Id": "id-doom",
+                            "Name": "Doom",
+                            "Thumbnail": "thumbnails/doom.png",
+                        }
+                    ]
+                }
+            ),
+            encoding="utf-8",
+        )
+
+        sync_playnite.add_games(source, self.output)
+        self.assertEqual(
+            (self.output.parent / "thumbnails" / "doom.png").read_bytes(),
+            b"doom-cover",
+        )
+
+        (self.output.parent / "thumbnails" / "keep-me.png").write_bytes(b"x")
+        reconcile_source = self.write_source(
+            {"games": [{"Id": "id-doom", "Name": "Doom"}]},
+            "reconcile.json",
+        )
+        sync_playnite.reconcile_library(reconcile_source, self.output)
+        self.assertTrue(
+            (self.output.parent / "thumbnails" / "doom.png").exists()
+        )
+        self.assertFalse(
+            (self.output.parent / "thumbnails" / "keep-me.png").exists()
+        )
 
     def test_supports_remote_thumbnails_and_placeholder_fallback(self):
         source = self.write_source(

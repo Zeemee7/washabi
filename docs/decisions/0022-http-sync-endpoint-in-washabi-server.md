@@ -58,3 +58,10 @@ Synced data is stored in `data/games.json` and `data/thumbnails/` inside the
 container's `/app/data` directory. The Docker image declares that directory as
 a volume so a deployment can mount persistent storage and keep the library
 across container replacements.
+
+> **Update:** The single full-export `POST /api/sync` endpoint was replaced by
+> the incremental, resumable API (`GET /api/sync/library`,
+> `POST /api/sync/games`, `POST /api/sync/reconcile`); see
+> [0024 — Incremental, resumable Playnite synchronization](0024-incremental-resumable-playnite-sync.md).
+> The HTTP sync endpoint, shared token protection, and persistent data volume
+> decisions above remain in effect.

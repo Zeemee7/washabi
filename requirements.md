@@ -25,6 +25,8 @@
   - Games not in Playnite (anymore) but still in washabi are removed from washabi.
   - Washabi's required game metadata is taken from the game dataset in Playnite.
 - The synchronization takes place automatically without any user interaction, when the user opens Playnite, after Playnite has updated all libraries and is done fetching metadata from its providers.
+- The synchronization is incremental, only games that are not part of washabi's game library are transferred from Playnite to washabi.
+- If the synchronization is cancelled, already transferred games should not be required to transfer again later.
 - The synchronization is possible via HTTP, no matter how/where the game library runs (e.g. locally or on `simon-erhardt.de`).
 - If a Playnite extension is part of the project, it is a plugin, not a script (see the [Playnite extension introduction](https://api.playnite.link/docs/tutorials/extensions/intro.html) for a reasoning.
 

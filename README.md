@@ -10,8 +10,9 @@ Each game has a title, description, and thumbnail. No game list or metadata
 is stored in the repository; until the library is synchronized, the page shows
 three marked example games (Doom, Dune 2, Goblins 3). The library is synchronized
 automatically from the user's [Playnite](https://github.com/JosefNemec/Playnite)
-library by a small C# Playnite plugin that sends the games over HTTP to the
-washabi server, whether it runs locally or at `games.simon-erhardt.de`. The
+library by a small C# Playnite plugin that sends only missing games over HTTP
+in incremental, resumable batches to the washabi server, whether it runs
+locally or at `games.simon-erhardt.de`, and reconciles removed games. The
 server stores the library in a persistent data volume. Releases are triggered
 from the developer machine with a TrunkVer tag and publish a GitHub release with
 the versioned Playnite extension plus a release-tagged Docker image.
@@ -34,7 +35,7 @@ the HTTP sync endpoint is protected by a shared token.
   - [Retro terminal design and gamer-oriented language (obsolete)](docs/decisions/obsolete/0005-retro-terminal-design-for-nerdy-gamers.md)
   - [Dependabot for dependency updates](docs/decisions/0006-dependabot-for-dependency-updates.md)
   - [Playnite sync via offline JSON export (obsolete)](docs/decisions/obsolete/0007-playnite-sync-via-offline-json-export.md)
-  - [Playnite metadata mapping and full-replacement sync](docs/decisions/0008-playnite-metadata-mapping.md)
+  - [Playnite metadata mapping and full-replacement sync (obsolete)](docs/decisions/obsolete/0008-playnite-metadata-mapping.md)
   - [Thumbnails as static files with placeholder fallback](docs/decisions/0009-thumbnails-as-static-files.md)
   - [Automatic Playnite sync via GitHub commits (obsolete)](docs/decisions/obsolete/0010-automatic-playnite-sync-via-github.md)
   - [Hosting on games.simon-erhardt.de behind existing Traefik (obsolete)](docs/decisions/obsolete/0011-hosting-on-games-subdomain-behind-traefik.md)
@@ -50,4 +51,6 @@ the HTTP sync endpoint is protected by a shared token.
   - [Tag the release Docker image from the commit-SHA image build](docs/decisions/0021-docker-release-image-retagged-from-main-build.md)
   - [HTTP sync endpoint in the washabi server](docs/decisions/0022-http-sync-endpoint-in-washabi-server.md)
   - [Python standard-library HTTP server replacing nginx](docs/decisions/0023-python-stdlib-http-server.md)
+  - [Incremental, resumable Playnite synchronization](docs/decisions/0024-incremental-resumable-playnite-sync.md)
+  - [Stable Playnite game identity for incremental sync](docs/decisions/0025-stable-playnite-game-identity.md)
 - [Requirements](requirements.md)

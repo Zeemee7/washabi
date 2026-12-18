@@ -11,6 +11,9 @@ namespace Washabi.Playnite
 
     internal sealed class PlayniteExportGame
     {
+        [SerializationPropertyName("Id")]
+        public string Id { get; set; }
+
         [SerializationPropertyName("Name")]
         public string Name { get; set; }
 
@@ -36,14 +39,53 @@ namespace Washabi.Playnite
         public int GameCount { get; set; }
     }
 
-    internal sealed class SyncResult
+    internal sealed class LibrarySnapshot
+    {
+        [SerializationPropertyName("games")]
+        public List<LibraryGameIdentity> Games { get; set; }
+    }
+
+    internal sealed class LibraryGameIdentity
+    {
+        [SerializationPropertyName("id")]
+        public string Id { get; set; }
+
+        [SerializationPropertyName("title")]
+        public string Title { get; set; }
+
+        [SerializationPropertyName("playniteId")]
+        public string PlayniteId { get; set; }
+    }
+
+    internal sealed class AddGamesResult
     {
         [SerializationPropertyName("added")]
         public List<string> Added { get; set; }
 
-        [SerializationPropertyName("updated")]
-        public List<string> Updated { get; set; }
+        [SerializationPropertyName("skipped")]
+        public List<string> Skipped { get; set; }
 
+        [SerializationPropertyName("total")]
+        public int Total { get; set; }
+    }
+
+    internal sealed class ReconcileRequest
+    {
+        [SerializationPropertyName("games")]
+        public List<ReconcileGame> Games { get; set; }
+    }
+
+    internal sealed class ReconcileGame
+    {
+        [SerializationPropertyName("Id")]
+        public string Id { get; set; }
+
+        [SerializationPropertyName("Name")]
+        public string Name { get; set; }
+    }
+
+    internal sealed class ReconcileResult
+    {
         [SerializationPropertyName("removed")]
         public List<string> Removed { get; set; }
 

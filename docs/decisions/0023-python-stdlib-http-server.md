@@ -34,7 +34,11 @@ targets a single user and avoids unnecessary runtime dependencies.
 Implement `scripts/server.py` using `http.server.ThreadingHTTPServer`. It
 serves `index.html`, `styles.css`, `app.js`, `assets/`, and `data/` with
 `no-cache` headers and no directory listings, rejects all other static paths,
-and handles `GET /api/health` and `POST /api/sync`. The `Dockerfile` is based
+and handles `GET /api/health` plus the sync API. The `Dockerfile` is based
 on `python:3.13-alpine`, runs the server as a non-root user on port 80, and
 declares `/app/data` as a volume. `scripts/sync_playnite.py` remains the single
 source of truth for metadata mapping, validation, and atomic writes.
+
+> **Update:** The sync routes are now the incremental `GET /api/sync/library`,
+> `POST /api/sync/games`, and `POST /api/sync/reconcile` endpoints; see
+> [0024 — Incremental, resumable Playnite synchronization](0024-incremental-resumable-playnite-sync.md).

@@ -3,10 +3,12 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Playnite.SDK;
 using Playnite.SDK.Data;
 using Playnite.SDK.Events;
+using Playnite.SDK.Models;
 using Playnite.SDK.Plugins;
 
 namespace Washabi.Playnite
@@ -14,6 +16,7 @@ namespace Washabi.Playnite
     public class WashabiPlugin : GenericPlugin
     {
         private const string DefaultServerUrl = "https://games.simon-erhardt.de";
+        private const int UploadBatchSize = 25;
 
         private readonly ILogger logger;
 
@@ -63,31 +66,96 @@ namespace Washabi.Playnite
             try
             {
                 var config = LoadConfig();
-                var bundleDirectory = Path.Combine(tempDirectory, "bundle");
-                var archivePath = Path.Combine(tempDirectory, "washabi-sync.zip");
-                Directory.CreateDirectory(bundleDirectory);
-
-                var exporter = new LibraryExporter(PlayniteApi, logger);
-                var bundle = exporter.BuildBundle(bundleDirectory);
-                ZipFile.CreateFromDirectory(
-                    bundleDirectory,
-                    archivePath,
-                    CompressionLevel.Optimal,
-                    false
-                );
-
                 var serverUrl = config.GetServerUrl();
                 using (var client = new WashabiClient(serverUrl, config.GetToken().Trim()))
                 {
-                    var result = await client
-                        .SendArchiveAsync(archivePath)
+                    var snapshot = await client
+                        .GetLibraryAsync()
                         .ConfigureAwait(false);
-                    var total = result != null ? result.Total : bundle.GameCount;
-                    var message = string.Format(
-                        "Synchronized {0} games with {1}.",
-                        total,
-                        serverUrl
-                    );
+                    var existingIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    var legacyTitles = new List<string>();
+                    foreach (var entry in snapshot.Games ?? new List<LibraryGameIdentity>())
+                    {
+                        if (!string.IsNullOrWhiteSpace(entry.PlayniteId))
+                        {
+                            existingIds.Add(entry.PlayniteId.Trim());
+                        }
+                        else
+                        {
+                            legacyTitles.Add(NormalizeTitle(entry.Title));
+                        }
+                    }
+
+                    var missingGames = new List<Game>();
+                    var identities = new List<ReconcileGame>();
+                    foreach (var game in PlayniteApi.Database.Games)
+                    {
+                        var gameId = game.Id.ToString();
+                        identities.Add(new ReconcileGame { Id = gameId, Name = game.Name });
+                        if (existingIds.Contains(gameId))
+                        {
+                            continue;
+                        }
+
+                        var title = NormalizeTitle(game.Name);
+                        var legacyIndex = legacyTitles.IndexOf(title);
+                        if (legacyIndex >= 0)
+                        {
+                            legacyTitles.RemoveAt(legacyIndex);
+                            continue;
+                        }
+                        missingGames.Add(game);
+                    }
+
+                    var exporter = new LibraryExporter(PlayniteApi, logger);
+                    var addedCount = 0;
+                    for (var offset = 0; offset < missingGames.Count; offset += UploadBatchSize)
+                    {
+                        var batch = missingGames.GetRange(
+                            offset,
+                            Math.Min(UploadBatchSize, missingGames.Count - offset)
+                        );
+                        var batchDirectory = Path.Combine(
+                            tempDirectory,
+                            "batch-" + offset
+                        );
+                        var bundleDirectory = Path.Combine(batchDirectory, "bundle");
+                        var archivePath = Path.Combine(batchDirectory, "washabi-sync.zip");
+                        Directory.CreateDirectory(bundleDirectory);
+
+                        exporter.BuildBundle(bundleDirectory, batch);
+                        ZipFile.CreateFromDirectory(
+                            bundleDirectory,
+                            archivePath,
+                            CompressionLevel.Optimal,
+                            false
+                        );
+
+                        var addResult = await client
+                            .SendGamesAsync(archivePath)
+                            .ConfigureAwait(false);
+                        if (addResult != null && addResult.Added != null)
+                        {
+                            addedCount += addResult.Added.Count;
+                        }
+                    }
+
+                    var result = await client
+                        .SendReconcileAsync(identities)
+                        .ConfigureAwait(false);
+                    var total = result != null ? result.Total : identities.Count;
+                    var message = addedCount > 0
+                        ? string.Format(
+                            "Synchronized {0} games with {1} ({2} new).",
+                            total,
+                            serverUrl,
+                            addedCount
+                        )
+                        : string.Format(
+                            "Synchronized {0} games with {1}.",
+                            total,
+                            serverUrl
+                        );
                     Log(message, null);
                     if (showResult)
                     {
@@ -107,6 +175,11 @@ namespace Washabi.Playnite
             {
                 DeleteTempDirectory(tempDirectory);
             }
+        }
+
+        private static string NormalizeTitle(string title)
+        {
+            return Regex.Replace(title ?? string.Empty, @"\s+", " ").Trim().ToLowerInvariant();
         }
 
         private void ExportLibrary(string targetPath)

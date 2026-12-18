@@ -21,11 +21,16 @@ namespace Washabi.Playnite
 
         public ExportBundle BuildBundle(string destination)
         {
+            return BuildBundle(destination, api.Database.Games);
+        }
+
+        public ExportBundle BuildBundle(string destination, IEnumerable<Game> sourceGames)
+        {
             var thumbnailDirectory = Path.Combine(destination, "thumbnails");
             Directory.CreateDirectory(thumbnailDirectory);
 
             var games = new List<PlayniteExportGame>();
-            foreach (var game in api.Database.Games)
+            foreach (var game in sourceGames)
             {
                 games.Add(ExportGame(game, thumbnailDirectory));
             }
@@ -83,6 +88,7 @@ namespace Washabi.Playnite
 
             return new PlayniteExportGame
             {
+                Id = game.Id.ToString(),
                 Name = game.Name,
                 Description = game.Description,
                 Genres = genres,

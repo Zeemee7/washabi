@@ -3,17 +3,18 @@
 ## Overview
 
 washabi is a small web application that presents one user's game library in the
-browser and accepts library updates from Playnite over HTTP. The repository
-contains no game list or metadata: the library data and thumbnail images
-(`data/games.json`, `data/thumbnails/`) are stored at runtime in a persistent
-data directory (`/app/data` in Docker) and are not committed. A single Python
-standard-library HTTP server (`scripts/server.py`) serves the static frontend,
-exposes an authenticated sync API, and persists uploaded libraries. The site is
-packaged as a Docker image and published to GitHub Container Registry (GHCR);
-integration into and deployment to `simon-erhardt.de` (serving it at
-<https://games.simon-erhardt.de>) are outside this project and are responsible
-for mounting the persistent data volume and setting the sync token. When no
-data is available, the frontend shows three marked example games.
+browser and accepts incremental library updates from Playnite over HTTP. The
+repository contains no game list or metadata: the library data and thumbnail
+images (`data/games.json`, `data/thumbnails/`) are stored at runtime in a
+persistent data directory (`/app/data` in Docker) and are not committed. A
+single Python standard-library HTTP server (`scripts/server.py`) serves the
+static frontend, exposes an authenticated sync API, and persists uploaded games
+incrementally. The site is packaged as a Docker image and published to GitHub
+Container Registry (GHCR); integration into and deployment to
+`simon-erhardt.de` (serving it at <https://games.simon-erhardt.de>) are outside
+this project and are responsible for mounting the persistent data volume and
+setting the sync token. When no data is available, the frontend shows three
+marked example games.
 
 ## Actors
 
@@ -21,8 +22,9 @@ data is available, the frontend shows three marked example games.
   browser from any device. No login is required.
 - **Single user (Playnite on Windows)** — opens Playnite; its schedule/library
   update fetches library games and metadata, then the washabi Playnite plugin
-  automatically sends the library over HTTP to the configured washabi server
-  (for example a local instance or `https://games.simon-erhardt.de`).
+  automatically compares the library with the configured washabi server,
+  uploads only missing games in resumable batches, and reconciles removals
+  (for example against a local instance or `https://games.simon-erhardt.de`).
 - **Playnite** — desktop game library manager and authoritative source of game
   metadata (name, description, genres, release date, cover art).
 - **Single user (developer machine)** — runs `scripts/server.py` locally,
@@ -45,19 +47,25 @@ data is available, the frontend shows three marked example games.
 Playnite (Windows desktop)
   └── playnite/ C# GenericPlugin (Washabi.Playnite.dll + extension.yaml)
         ├── overrides OnLibraryUpdated (after Playnite library/metadata update)
-        ├── builds export bundle: playnite-export.json + copied covers
-        └── posts a zip of the bundle over HTTP to <serverUrl>/api/sync
+        ├── GET /api/sync/library → existing washabi game identities
+        ├── matches by Playnite GUID (title fallback for legacy entries)
+        ├── builds export bundles: playnite-export.json + copied covers
+        │     only for games missing from washabi (batches of 25)
+        ├── POST /api/sync/games → zip of each missing-game batch
+        └── POST /api/sync/reconcile → identities of all Playnite games
               (Authorization: Bearer <syncToken>; serverUrl configured locally)
               │
               ▼
 washabi server (scripts/server.py, Python standard library)
   ├── ThreadingHTTPServer on port 80 (Docker) or 8000 (local default)
   ├── static frontend: index.html, styles.css, app.js, assets/, data/
-  ├── GET /api/health
-  ├── POST /api/sync (Bearer token from WASHABI_SYNC_TOKEN)
-  │     ├── accepts application/json, multipart/form-data, or application/zip
-  │     ├── runs scripts/sync_playnite.py validation + metadata mapping
-  │     └── atomically writes <data-dir>/games.json + <data-dir>/thumbnails/
+  ├── GET /api/health (public)
+  ├── GET /api/sync/library (Bearer token from WASHABI_SYNC_TOKEN)
+  ├── POST /api/sync/games (Bearer; json, multipart, or zip)
+  │     ├── validates batch and adds only missing games + new thumbnails
+  │     └── atomically updates <data-dir>/games.json per batch
+  ├── POST /api/sync/reconcile (Bearer; JSON identities)
+  │     └── removes absent games and prunes unused thumbnails
   └── persistent /app/data volume (external deployment mounts storage)
               │
               ▼
@@ -130,43 +138,62 @@ Browser
   which Playnite calls automatically after all library plugins finish updating
   and fetching metadata.
 - **Automatic flow:** `OnLibraryUpdated` runs the sync in the background. The
-  plugin builds an export bundle in a temp directory: `playnite-export.json`
-  with raw records (`Name`, `Description`, `Genres`, `ReleaseDate`,
-  `Thumbnail`) and `thumbnails/<PlayniteId>.<ext>` copied from Playnite's
-  `CoverImage` database files (remote `http(s)` / `data:image/` cover URLs are
-  passed through). It zips the bundle and sends it as `POST
-  <serverUrl>/api/sync` with `Content-Type: application/zip` and an
-  `Authorization: Bearer <syncToken>` header. Configuration (`serverUrl`,
-  default `https://games.simon-erhardt.de`; `syncToken`, also accepts
-  `token` as an alias) is read from `config.json` in the plugin's user data
-  directory (`GetPluginUserDataPath()`), with a fallback next to the plugin
-  DLL. Failures are logged to `sync.log` in the plugin user data directory and
-  via Playnite's logger, and never block Playnite with dialogs. There is no
-  GitHub credential or GitHub API dependency in the plugin.
+  plugin first fetches existing library identities via `GET
+  <serverUrl>/api/sync/library`, matches Playnite games by Playnite GUID
+  (falling back to normalized titles for legacy entries or exports without
+  GUIDs), and selects only missing games. It builds export bundles in temp
+  directories: `playnite-export.json` with raw records (`Id`, `Name`,
+  `Description`, `Genres`, `ReleaseDate`, `Thumbnail`) and
+  `thumbnails/<PlayniteId>.<ext>` copied from Playnite's `CoverImage` database
+  files (remote `http(s)` / `data:image/` cover URLs are passed through). It
+  zips missing games in batches of 25 and posts each with `Content-Type:
+  application/zip` to `POST <serverUrl>/api/sync/games`, so each accepted
+  batch is persisted before the next begins. After all missing games are
+  uploaded, it sends all current Playnite game identities to `POST
+  <serverUrl>/api/sync/reconcile` so the server removes games no longer in
+  Playnite. Every request uses `Authorization: Bearer <syncToken>`.
+  Configuration (`serverUrl`, default `https://games.simon-erhardt.de`;
+  `syncToken`, also accepts `token` as an alias) is read from `config.json` in
+  the plugin's user data directory (`GetPluginUserDataPath()`), with a
+  fallback next to the plugin DLL. Failures are logged to `sync.log` in the
+  plugin user data directory and via Playnite's logger, and never block
+  Playnite with dialogs. There is no GitHub credential or GitHub API
+  dependency in the plugin.
 - **HTTP server:** `scripts/server.py` serves the frontend from the repository
   root (frontend files, `assets/`, and the data directory only; no directory
-  listings) and exposes `GET /api/health` and `POST /api/sync`. The sync
-  endpoint requires the `WASHABI_SYNC_TOKEN` environment variable and a
-  matching Bearer token; if no token is configured the endpoint returns 503.
-  It accepts Playnite exports as `application/json`,
-  `multipart/form-data` (`export` JSON part plus thumbnail files), or
-  `application/zip` containing `playnite-export.json` and optional
-  `thumbnails/`. Archive paths are restricted to those two entries and
-  thumbnail suffixes are validated. Sync responses return JSON with `added`,
-  `updated`, `removed`, and `total`. Uploads are bounded by a configurable
-  maximum size (`max_upload_bytes`, default 2 GiB), and syncs are serialized
-  with a lock.
+  listings) and exposes `GET /api/health` plus the sync API. All sync endpoints
+  require the `WASHABI_SYNC_TOKEN` environment variable and a matching Bearer
+  token; if no token is configured they return 503.
+  - `GET /api/sync/library` returns `{"games":[{"id","title","playniteId"}]}`.
+  - `POST /api/sync/games` accepts a batch of Playnite games as
+    `application/json`, `multipart/form-data` (`export` JSON part plus
+    thumbnail files), or `application/zip` containing `playnite-export.json`
+    and optional `thumbnails/`. Archive paths are restricted to those entries
+    and thumbnail suffixes are validated. It adds only games not already in
+    the library (idempotently skipping duplicates), copies only new
+    thumbnails, atomically updates `games.json`, and returns `added`,
+    `skipped`, and `total`.
+  - `POST /api/sync/reconcile` accepts `application/json` with the identities
+    of all current Playnite games, removes washabi games absent from that
+    list, prunes unreferenced thumbnails, and returns `removed` and `total`.
+
+  Uploads are bounded by a configurable maximum size (`max_upload_bytes`,
+  default 2 GiB), and sync operations are serialized with a lock.
 - **Sync CLI:** `scripts/sync_playnite.py` (Python standard library only) is
   shared by the server and remains usable manually with any Playnite JSON
   export: `python3 scripts/sync_playnite.py playnite.json`. It accepts
   `{ "games": [...] }` or a bare array with case-insensitive field names.
-- **Sync semantics:** the Playnite dataset is authoritative and the sync is a
-  full replacement of `data/games.json` and `data/thumbnails/`. Games only in
-  Playnite are added, games only in the old washabi file are removed, and
-  metadata of retained games is updated. The CLI reports added/updated/removed
-  titles; the HTTP API returns the same lists.
+- **Sync semantics:** synchronization is incremental and resumable. Only games
+  missing from washabi are transferred and added; existing games are left
+  untouched, and games missing from Playnite are removed during
+  reconciliation. If a sync is cancelled or fails after some batches, those
+  games remain stored, the next run skips them when reading the library
+  identities, and reconciliation only runs after all missing games have been
+  uploaded. The CLI performs the same incremental update locally and reports
+  added/skipped/removed titles.
 - **Metadata mapping:** title from `Name`; `id` from a lowercase ASCII slug of
-  the title (numeric suffixes for duplicates); description from HTML
+  the title (numeric suffixes for duplicates); `playniteId` from `Id` (the
+  Playnite GUID) when present, else `null`; description from HTML
   `Description` stripped to plain text; thumbnail from `Thumbnail` (or
   `CoverImage`) — local files relative to the export are copied to
   `thumbnails/<id>.<ext>`, remote URLs are kept, missing/unsupported values
@@ -174,12 +201,13 @@ Browser
   joined with `", "`; `year` from `ReleaseDate`/`ReleaseYear`. Missing optional
   metadata becomes `""` or `null`. Games are sorted case-insensitively by
   title.
-- **Safety:** input is validated before writing. Malformed input or a game
-  without a title causes a 400 response (or non-zero CLI exit) and leaves the
-  existing library and thumbnails untouched. JSON and the entire `thumbnails/`
-  directory are staged in temp paths, swapped via atomic renames, and restored
-  on failure so the served files are never partially written; unused
-  thumbnail files are pruned.
+- **Safety:** each batch is validated before writing. Malformed input or a
+  game without a title causes a 400 response (or non-zero CLI exit) and leaves
+  the existing library and thumbnails untouched. New thumbnail files are
+  copied via temp files and atomic renames, and `games.json` is updated with a
+  temp file + atomic replace per batch; CLI sync stages the complete
+  `thumbnails/` directory and swaps it atomically. Stale thumbnails are pruned
+  during reconciliation, so served files are never partially written.
 
 ### Data
 
@@ -187,11 +215,11 @@ Browser
   array plus `data/thumbnails/` images (only `data/.gitkeep` is tracked). In
   Docker these live under `/app/data`, declared as a volume so the external
   deployment can persist them. Fields per game: `id`, `title`, `genre`,
-  `year`, `description`, `thumbnail`. `thumbnail` is a path relative to
-  `games.json` (`thumbnails/<id>.<ext>` or
+  `year`, `description`, `thumbnail`, `playniteId` (Playnite GUID or null).
+  `thumbnail` is a path relative to `games.json` (`thumbnails/<id>.<ext>` or
   `../assets/thumbnail-placeholder.svg`) or an absolute `http(s)`/`data:image/`
-  URL. Genre and description may be empty, year may be null, and thumbnail
-  always has a usable fallback.
+  URL. Genre and description may be empty, year and playniteId may be null,
+  and thumbnail always has a usable fallback.
 - **Repository contents:** no game list or metadata; empty libraries render
   the example games defined in the frontend.
 - **Source of truth:** the user's Playnite library, applied automatically over
@@ -268,21 +296,25 @@ Browser
   present) the library schema and served local thumbnails.
 - `tests/test_server.py` starts `scripts/server.py` against a temporary data
   directory and verifies static serving and path restrictions, `/api/health`,
-  auth failure/disabled states, JSON/multipart/zip syncs, thumbnail storage
-  and stale cleanup, atomic rejection of invalid input, and archive traversal
-  rejection.
-- `tests/test_sync_playnite.py` verifies Playnite sync behavior: add/update/
-  remove, metadata normalization, thumbnail copying, remote thumbnails and
-  placeholder fallback, stale thumbnail cleanup, duplicate slugs, atomic
+  auth failure/disabled states for all sync endpoints, library identity
+  listing, incremental JSON/multipart/zip additions, resumable batches,
+  reconciliation and stale thumbnail cleanup, atomic rejection of invalid
+  input, and archive traversal rejection.
+- `tests/test_sync_playnite.py` verifies Playnite sync behavior: adding only
+  missing games while leaving existing games untouched, GUID identity across
+  renames, removal reconciliation, idempotent and resumable `add_games`,
+  metadata normalization, incremental thumbnail copying, remote thumbnails
+  and placeholder fallback, stale thumbnail cleanup, duplicate slugs, atomic
   failure on invalid input, and the CLI report.
 - `tests/test_plugin.py` verifies the Playnite manifest declares a
   `GenericPlugin` DLL with a valid .NET version, no PowerShell script extension
   remains, the C# project references `PlayniteSDK`, `OnLibraryUpdated`, and
-  compression support, the plugin uploads a zip over HTTP, the example config
-  has `serverUrl` and `syncToken`, the Dockerfile runs the server with a data
-  volume, and the publish/release workflows publish the commit-SHA image,
-  tag-triggered release, plugin zip, release version image tag, and GitHub
-  release.
+  compression support, the plugin exports Playnite IDs, fetches library
+  identities, uploads zipped batches over HTTP, reconciles identities, the
+  example config has `serverUrl` and `syncToken`, the Dockerfile runs the
+  server with a data volume, and the publish/release workflows publish the
+  commit-SHA image, tag-triggered release, plugin zip, release version image
+  tag, and GitHub release.
 - `tests/test_release.py` verifies TrunkVer validation, numeric Playnite version
   mapping, manifest stamping, and that `scripts/release.sh` pushes a valid
   TrunkVer tag on the remote `main` HEAD.
@@ -296,7 +328,7 @@ Browser
 - [0005 — Retro terminal design and gamer-oriented language (obsolete)](decisions/obsolete/0005-retro-terminal-design-for-nerdy-gamers.md)
 - [0006 — Dependabot for dependency updates](decisions/0006-dependabot-for-dependency-updates.md)
 - [0007 — Playnite sync via offline JSON export (obsolete)](decisions/obsolete/0007-playnite-sync-via-offline-json-export.md)
-- [0008 — Playnite metadata mapping and full-replacement sync](decisions/0008-playnite-metadata-mapping.md)
+- [0008 — Playnite metadata mapping and full-replacement sync (obsolete)](decisions/obsolete/0008-playnite-metadata-mapping.md)
 - [0009 — Thumbnails as static files with placeholder fallback](decisions/0009-thumbnails-as-static-files.md)
 - [0010 — Automatic Playnite sync via GitHub commits (obsolete)](decisions/obsolete/0010-automatic-playnite-sync-via-github.md)
 - [0011 — Hosting on games.simon-erhardt.de behind existing Traefik (obsolete)](decisions/obsolete/0011-hosting-on-games-subdomain-behind-traefik.md)
@@ -312,3 +344,5 @@ Browser
 - [0021 — Tag the release Docker image from the commit-SHA image build](decisions/0021-docker-release-image-retagged-from-main-build.md)
 - [0022 — HTTP sync endpoint in the washabi server](decisions/0022-http-sync-endpoint-in-washabi-server.md)
 - [0023 — Python standard-library HTTP server replacing nginx](decisions/0023-python-stdlib-http-server.md)
+- [0024 — Incremental, resumable Playnite synchronization](decisions/0024-incremental-resumable-playnite-sync.md)
+- [0025 — Stable Playnite game identity for incremental sync](decisions/0025-stable-playnite-game-identity.md)

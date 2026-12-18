@@ -1,5 +1,12 @@
 # 0008 — Playnite metadata mapping and full-replacement sync
 
+> **Obsolete:** Full-replacement synchronization and title-slug-only identity
+> were superseded when synchronization became incremental and resumable. See
+> [0024 — Incremental, resumable Playnite synchronization](../0024-incremental-resumable-playnite-sync.md)
+> and
+> [0025 — Stable Playnite game identity for incremental sync](../0025-stable-playnite-game-identity.md).
+> The metadata mapping rules below remain unchanged and are still implemented.
+
 ## Context
 
 Playnite game records contain many fields (names, HTML descriptions, genre

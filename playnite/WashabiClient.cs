@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
+using System.Text;
 using System.Threading.Tasks;
 using Playnite.SDK.Data;
 
@@ -11,13 +13,14 @@ namespace Washabi.Playnite
     internal sealed class WashabiClient : IDisposable
     {
         private readonly HttpClient http;
-        private readonly Uri syncUri;
+        private readonly string baseUrl;
 
         public WashabiClient(string serverUrl, string token)
         {
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
 
-            syncUri = BuildSyncUri(serverUrl);
+            baseUrl = serverUrl.Trim().TrimEnd('/');
+            ValidateServerUrl(baseUrl);
             http = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
             http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
                 "Bearer",
@@ -26,33 +29,54 @@ namespace Washabi.Playnite
             http.DefaultRequestHeaders.Add("User-Agent", "washabi-playnite-plugin");
         }
 
-        public async Task<SyncResult> SendArchiveAsync(string archivePath)
+        public async Task<LibrarySnapshot> GetLibraryAsync()
         {
+            var uri = BuildUri("/api/sync/library");
+            using (var response = await http.GetAsync(uri).ConfigureAwait(false))
+            {
+                var body = await ReadBodyOrThrowAsync(response, uri).ConfigureAwait(false);
+                var snapshot = Serialization.FromJson<LibrarySnapshot>(body);
+                if (snapshot == null || snapshot.Games == null)
+                {
+                    return new LibrarySnapshot { Games = new List<LibraryGameIdentity>() };
+                }
+                return snapshot;
+            }
+        }
+
+        public async Task<AddGamesResult> SendGamesAsync(string archivePath)
+        {
+            var uri = BuildUri("/api/sync/games");
             using (var stream = File.OpenRead(archivePath))
             using (var content = new StreamContent(stream))
-            using (var request = new HttpRequestMessage(HttpMethod.Post, syncUri))
+            using (var request = new HttpRequestMessage(HttpMethod.Post, uri))
             {
                 content.Headers.ContentType = new MediaTypeHeaderValue("application/zip");
                 request.Content = content;
 
                 using (var response = await http.SendAsync(request).ConfigureAwait(false))
                 {
-                    var responseBody = await response.Content
-                        .ReadAsStringAsync()
+                    var responseBody = await ReadBodyOrThrowAsync(response, uri)
                         .ConfigureAwait(false);
-                    if (!response.IsSuccessStatusCode)
-                    {
-                        var details = responseBody.Length > 500
-                            ? responseBody.Substring(0, 500)
-                            : responseBody;
-                        throw new InvalidOperationException(
-                            "washabi server POST " + syncUri +
-                            " failed with " + (int)response.StatusCode + ": " + details
-                        );
-                    }
-
-                    return Serialization.FromJson<SyncResult>(responseBody);
+                    return Serialization.FromJson<AddGamesResult>(responseBody);
                 }
+            }
+        }
+
+        public async Task<ReconcileResult> SendReconcileAsync(
+            List<ReconcileGame> games
+        )
+        {
+            var uri = BuildUri("/api/sync/reconcile");
+            var payload = Serialization.ToJson(new ReconcileRequest { Games = games });
+            using (var content = new StringContent(payload, Encoding.UTF8, "application/json"))
+            using (var response = await http
+                .PostAsync(uri, content)
+                .ConfigureAwait(false))
+            {
+                var responseBody = await ReadBodyOrThrowAsync(response, uri)
+                    .ConfigureAwait(false);
+                return Serialization.FromJson<ReconcileResult>(responseBody);
             }
         }
 
@@ -61,11 +85,31 @@ namespace Washabi.Playnite
             http.Dispose();
         }
 
-        private static Uri BuildSyncUri(string serverUrl)
+        private async Task<string> ReadBodyOrThrowAsync(
+            HttpResponseMessage response,
+            Uri uri
+        )
         {
-            var trimmed = serverUrl.Trim().TrimEnd('/');
+            var responseBody = await response.Content
+                .ReadAsStringAsync()
+                .ConfigureAwait(false);
+            if (!response.IsSuccessStatusCode)
+            {
+                var details = responseBody.Length > 500
+                    ? responseBody.Substring(0, 500)
+                    : responseBody;
+                throw new InvalidOperationException(
+                    "washabi server request to " + uri +
+                    " failed with " + (int)response.StatusCode + ": " + details
+                );
+            }
+            return responseBody;
+        }
+
+        private Uri BuildUri(string path)
+        {
             Uri endpoint;
-            if (!Uri.TryCreate(trimmed + "/api/sync", UriKind.Absolute, out endpoint) ||
+            if (!Uri.TryCreate(baseUrl + path, UriKind.Absolute, out endpoint) ||
                 (endpoint.Scheme != Uri.UriSchemeHttp &&
                     endpoint.Scheme != Uri.UriSchemeHttps))
             {
@@ -74,6 +118,19 @@ namespace Washabi.Playnite
                 );
             }
             return endpoint;
+        }
+
+        private static void ValidateServerUrl(string serverUrl)
+        {
+            Uri endpoint;
+            if (!Uri.TryCreate(serverUrl, UriKind.Absolute, out endpoint) ||
+                (endpoint.Scheme != Uri.UriSchemeHttp &&
+                    endpoint.Scheme != Uri.UriSchemeHttps))
+            {
+                throw new InvalidOperationException(
+                    "serverUrl must be an absolute http(s) URL."
+                );
+            }
         }
     }
 }

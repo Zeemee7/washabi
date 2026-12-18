@@ -27,7 +27,9 @@ ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8000
 DEFAULT_MAX_UPLOAD_BYTES = 2 * 1024 * 1024 * 1024
-SYNC_PATH = "/api/sync"
+SYNC_LIBRARY_PATH = "/api/sync/library"
+SYNC_GAMES_PATH = "/api/sync/games"
+SYNC_RECONCILE_PATH = "/api/sync/reconcile"
 HEALTH_PATH = "/api/health"
 
 STATIC_FILES = {"/index.html", "/styles.css", "/app.js"}
@@ -68,27 +70,16 @@ class WashabiHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         path = urlsplit(self.path).path
-        if path != SYNC_PATH:
+        if path not in (SYNC_GAMES_PATH, SYNC_RECONCILE_PATH):
             self.close_connection = True
             self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
             return
 
-        token = self.washabi_server.sync_token
-        if not token:
-            self.close_connection = True
-            self._send_json(
-                HTTPStatus.SERVICE_UNAVAILABLE,
-                {"error": "Sync is not configured on this server."},
-            )
+        if not self._check_sync_access():
             return
 
-        if not self._is_authorized(token):
-            self.close_connection = True
-            self._send_json(
-                HTTPStatus.UNAUTHORIZED,
-                {"error": "Unauthorized"},
-                headers={"WWW-Authenticate": "Bearer"},
-            )
+        if path == SYNC_RECONCILE_PATH:
+            self._handle_reconcile()
             return
 
         content_type = self.headers.get("Content-Type", "")
@@ -110,24 +101,8 @@ class WashabiHandler(BaseHTTPRequestHandler):
             )
             return
 
-        length_header = self.headers.get("Content-Length")
-        try:
-            length = int(length_header) if length_header is not None else -1
-        except ValueError:
-            length = -1
-        if length < 0:
-            self.close_connection = True
-            self._send_json(
-                HTTPStatus.LENGTH_REQUIRED,
-                {"error": "Content-Length header is required."},
-            )
-            return
-        if length > self.washabi_server.max_upload_bytes:
-            self.close_connection = True
-            self._send_json(
-                HTTPStatus.REQUEST_ENTITY_TOO_LARGE,
-                {"error": "Upload is too large."},
-            )
+        length = self._validated_content_length()
+        if length is None:
             return
 
         try:
@@ -136,7 +111,42 @@ class WashabiHandler(BaseHTTPRequestHandler):
                     media_type, content_type, length, Path(temp_dir)
                 )
                 with self.washabi_server.sync_lock:
-                    result = sync_playnite.sync(
+                    result = sync_playnite.add_games(
+                        source, self.washabi_server.data_dir / "games.json"
+                    )
+        except ValueError as error:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(error)})
+            return
+        except OSError as error:
+            self._send_json(
+                HTTPStatus.INTERNAL_SERVER_ERROR,
+                {"error": f"Could not store the library: {error}"},
+            )
+            return
+
+        self._send_json(HTTPStatus.OK, result)
+
+    def _handle_reconcile(self) -> None:
+        content_type = self.headers.get("Content-Type", "")
+        media_type = content_type.split(";", 1)[0].strip().lower()
+        if media_type != "application/json":
+            self.close_connection = True
+            self._send_json(
+                HTTPStatus.UNSUPPORTED_MEDIA_TYPE,
+                {"error": "Unsupported content type. Use application/json."},
+            )
+            return
+
+        length = self._validated_content_length()
+        if length is None:
+            return
+
+        try:
+            with tempfile.TemporaryDirectory(prefix="washabi-sync-") as temp_dir:
+                source = Path(temp_dir) / "playnite-export.json"
+                source.write_bytes(self._read_body(length))
+                with self.washabi_server.sync_lock:
+                    result = sync_playnite.reconcile_library(
                         source, self.washabi_server.data_dir / "games.json"
                     )
         except ValueError as error:
@@ -156,6 +166,18 @@ class WashabiHandler(BaseHTTPRequestHandler):
         if path == HEALTH_PATH:
             self._send_json(
                 HTTPStatus.OK, {"status": "ok"}, send_body=send_body
+            )
+            return
+
+        if path == SYNC_LIBRARY_PATH:
+            if not self._check_sync_access(send_body=send_body):
+                return
+            with self.washabi_server.sync_lock:
+                games = sync_playnite.library_identities(
+                    self.washabi_server.data_dir / "games.json"
+                )
+            self._send_json(
+                HTTPStatus.OK, {"games": games}, send_body=send_body
             )
             return
 
@@ -215,6 +237,50 @@ class WashabiHandler(BaseHTTPRequestHandler):
         except ValueError:
             return None
         return target
+
+    def _check_sync_access(self, send_body: bool = True) -> bool:
+        token = self.washabi_server.sync_token
+        if not token:
+            self.close_connection = True
+            self._send_json(
+                HTTPStatus.SERVICE_UNAVAILABLE,
+                {"error": "Sync is not configured on this server."},
+                send_body=send_body,
+            )
+            return False
+
+        if not self._is_authorized(token):
+            self.close_connection = True
+            self._send_json(
+                HTTPStatus.UNAUTHORIZED,
+                {"error": "Unauthorized"},
+                headers={"WWW-Authenticate": "Bearer"},
+                send_body=send_body,
+            )
+            return False
+        return True
+
+    def _validated_content_length(self) -> int | None:
+        length_header = self.headers.get("Content-Length")
+        try:
+            length = int(length_header) if length_header is not None else -1
+        except ValueError:
+            length = -1
+        if length < 0:
+            self.close_connection = True
+            self._send_json(
+                HTTPStatus.LENGTH_REQUIRED,
+                {"error": "Content-Length header is required."},
+            )
+            return None
+        if length > self.washabi_server.max_upload_bytes:
+            self.close_connection = True
+            self._send_json(
+                HTTPStatus.REQUEST_ENTITY_TOO_LARGE,
+                {"error": "Upload is too large."},
+            )
+            return None
+        return length
 
     def _is_authorized(self, expected_token: str) -> bool:
         header = self.headers.get("Authorization", "")

@@ -48,6 +48,7 @@ class PlaynitePluginTestCase(unittest.TestCase):
     def test_plugin_syncs_over_http_with_zip_upload(self):
         plugin = (PLUGIN_DIR / "WashabiPlugin.cs").read_text(encoding="utf-8")
         client = (PLUGIN_DIR / "WashabiClient.cs").read_text(encoding="utf-8")
+        exporter = (PLUGIN_DIR / "LibraryExporter.cs").read_text(encoding="utf-8")
         config = (PLUGIN_DIR / "WashabiConfig.cs").read_text(encoding="utf-8")
         project = (PLUGIN_DIR / "Washabi.Playnite.csproj").read_text(
             encoding="utf-8"
@@ -55,8 +56,15 @@ class PlaynitePluginTestCase(unittest.TestCase):
         self.assertIn("serverUrl", config)
         self.assertIn("syncToken", config)
         self.assertIn("ZipFile.CreateFromDirectory", plugin)
+        self.assertIn("GetLibraryAsync", plugin)
+        self.assertIn("SendGamesAsync", plugin)
+        self.assertIn("SendReconcileAsync", plugin)
+        self.assertIn("UploadBatchSize", plugin)
+        self.assertIn("Id = game.Id.ToString()", exporter)
         self.assertIn("HttpMethod.Post", client)
-        self.assertIn("/api/sync", client)
+        self.assertIn("/api/sync/library", client)
+        self.assertIn("/api/sync/games", client)
+        self.assertIn("/api/sync/reconcile", client)
         self.assertIn("application/zip", client)
         self.assertIn("System.IO.Compression", project)
         self.assertFalse((PLUGIN_DIR / "GitHubClient.cs").exists())

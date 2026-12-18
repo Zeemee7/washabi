@@ -48,18 +48,40 @@ class WashabiServerTestCase(unittest.TestCase):
         except urllib.error.HTTPError as error:
             return error.code, error.read()
 
-    def sync_json(self, payload, token=TOKEN):
+    def auth_headers(self, token=TOKEN):
+        headers = {}
+        if token is not None:
+            headers["Authorization"] = f"Bearer {token}"
+        return headers
+
+    def get_library_identities(self, token=TOKEN):
+        return self.request(
+            "/api/sync/library", headers=self.auth_headers(token)
+        )
+
+    def add_json(self, payload, token=TOKEN):
         headers = {"Content-Type": "application/json"}
         if token is not None:
             headers["Authorization"] = f"Bearer {token}"
         return self.request(
-            "/api/sync",
+            "/api/sync/games",
             method="POST",
             data=json.dumps(payload).encode("utf-8"),
             headers=headers,
         )
 
-    def sync_zip(self, files, token=TOKEN, extra_games=None):
+    def reconcile(self, payload, token=TOKEN):
+        headers = {"Content-Type": "application/json"}
+        if token is not None:
+            headers["Authorization"] = f"Bearer {token}"
+        return self.request(
+            "/api/sync/reconcile",
+            method="POST",
+            data=json.dumps(payload).encode("utf-8"),
+            headers=headers,
+        )
+
+    def add_zip(self, files, token=TOKEN):
         archive_path = Path(self.temp_dir.name) / "upload.zip"
         with zipfile.ZipFile(archive_path, "w") as archive:
             for name, content in files.items():
@@ -67,13 +89,12 @@ class WashabiServerTestCase(unittest.TestCase):
         headers = {"Content-Type": "application/zip"}
         if token is not None:
             headers["Authorization"] = f"Bearer {token}"
-        status, body = self.request(
-            "/api/sync",
+        return self.request(
+            "/api/sync/games",
             method="POST",
             data=archive_path.read_bytes(),
             headers=headers,
         )
-        return status, body
 
     def multipart_body(self, export, thumbnails=()):
         boundary = "----washabi-test-boundary"
@@ -120,13 +141,26 @@ class WashabiServerTestCase(unittest.TestCase):
         self.assertEqual(status, 404)
         self.assertIn("error", json.loads(body))
 
-    def test_sync_requires_bearer_token(self):
+        status, body = self.get_library_identities()
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(body), {"games": []})
+
+    def test_sync_endpoints_require_bearer_token(self):
         payload = {"games": [{"Name": "Doom"}]}
-        status, body = self.sync_json(payload, token=None)
+        status, _ = self.get_library_identities(token=None)
+        self.assertEqual(status, 401)
+        status, _ = self.get_library_identities(token="wrong")
+        self.assertEqual(status, 401)
+
+        status, body = self.add_json(payload, token=None)
         self.assertEqual(status, 401)
         self.assertIn("Unauthorized", body.decode("utf-8"))
+        status, _ = self.add_json(payload, token="wrong")
+        self.assertEqual(status, 401)
 
-        status, _ = self.sync_json(payload, token="wrong")
+        status, _ = self.reconcile(payload, token=None)
+        self.assertEqual(status, 401)
+        status, _ = self.reconcile(payload, token="wrong")
         self.assertEqual(status, 401)
 
     def test_sync_is_disabled_without_configured_token(self):
@@ -140,7 +174,7 @@ class WashabiServerTestCase(unittest.TestCase):
         thread = threading.Thread(target=httpd.serve_forever, daemon=True)
         thread.start()
         try:
-            url = f"http://127.0.0.1:{httpd.server_address[1]}/api/sync"
+            url = f"http://127.0.0.1:{httpd.server_address[1]}/api/sync/games"
             request = urllib.request.Request(
                 url,
                 data=json.dumps({"games": []}).encode("utf-8"),
@@ -150,16 +184,24 @@ class WashabiServerTestCase(unittest.TestCase):
             with self.assertRaises(urllib.error.HTTPError) as context:
                 urllib.request.urlopen(request)
             self.assertEqual(context.exception.code, 503)
+
+            library_url = (
+                f"http://127.0.0.1:{httpd.server_address[1]}/api/sync/library"
+            )
+            with self.assertRaises(urllib.error.HTTPError) as context:
+                urllib.request.urlopen(library_url)
+            self.assertEqual(context.exception.code, 503)
         finally:
             httpd.shutdown()
             httpd.server_close()
             thread.join(timeout=5)
 
-    def test_json_sync_updates_served_library(self):
-        status, body = self.sync_json(
+    def test_json_add_updates_served_library_and_exposes_identities(self):
+        status, body = self.add_json(
             {
                 "games": [
                     {
+                        "Id": "guid-doom",
                         "Name": "Doom",
                         "Description": "<p>Rip and tear.</p>",
                         "Genres": ["Shooter"],
@@ -171,6 +213,7 @@ class WashabiServerTestCase(unittest.TestCase):
         self.assertEqual(status, 200, body)
         result = json.loads(body)
         self.assertEqual(result["added"], ["Doom"])
+        self.assertEqual(result["skipped"], [])
         self.assertEqual(result["total"], 1)
 
         status, library_body = self.request("/data/games.json")
@@ -178,14 +221,74 @@ class WashabiServerTestCase(unittest.TestCase):
         games = json.loads(library_body)["games"]
         self.assertEqual(games[0]["title"], "Doom")
         self.assertEqual(games[0]["description"], "Rip and tear.")
+        self.assertEqual(games[0]["playniteId"], "guid-doom")
 
-    def test_zip_sync_stores_thumbnails_and_removes_stale_ones(self):
-        status, body = self.sync_zip(
+        status, identities_body = self.get_library_identities()
+        self.assertEqual(status, 200)
+        self.assertEqual(
+            json.loads(identities_body),
+            {
+                "games": [
+                    {"id": "doom", "title": "Doom", "playniteId": "guid-doom"}
+                ]
+            },
+        )
+
+    def test_incremental_add_skips_existing_and_reconcile_removes_absent(self):
+        status, body = self.add_json(
+            {
+                "games": [
+                    {
+                        "Id": "guid-doom",
+                        "Name": "Doom",
+                        "Description": "Original description",
+                    }
+                ]
+            }
+        )
+        self.assertEqual(status, 200, body)
+
+        status, body = self.add_json(
+            {
+                "games": [
+                    {
+                        "Id": "guid-doom",
+                        "Name": "Doom",
+                        "Description": "Changed description",
+                    },
+                    {"Id": "guid-dune", "Name": "Dune 2", "Description": "Spice"},
+                ]
+            }
+        )
+        self.assertEqual(status, 200, body)
+        result = json.loads(body)
+        self.assertEqual(result["added"], ["Dune 2"])
+        self.assertEqual(result["skipped"], ["Doom"])
+        self.assertEqual(result["total"], 2)
+
+        library = json.loads(self.request("/data/games.json")[1])["games"]
+        by_id = {game["id"]: game for game in library}
+        self.assertEqual(by_id["doom"]["description"], "Original description")
+        self.assertEqual(by_id["dune-2"]["playniteId"], "guid-dune")
+
+        status, body = self.reconcile(
+            {"games": [{"Id": "guid-dune", "Name": "Dune 2"}]}
+        )
+        self.assertEqual(status, 200, body)
+        result = json.loads(body)
+        self.assertEqual(result["removed"], ["Doom"])
+        self.assertEqual(result["total"], 1)
+        library = json.loads(self.request("/data/games.json")[1])["games"]
+        self.assertEqual([game["title"] for game in library], ["Dune 2"])
+
+    def test_zip_add_stores_thumbnails_and_reconcile_removes_stale_ones(self):
+        status, body = self.add_zip(
             {
                 "playnite-export.json": json.dumps(
                     {
                         "games": [
                             {
+                                "Id": "guid-doom",
                                 "Name": "Doom",
                                 "Thumbnail": "thumbnails/cover.png",
                             }
@@ -201,23 +304,62 @@ class WashabiServerTestCase(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(thumbnail, b"fake-cover")
 
-        status, body = self.sync_zip(
+        status, body = self.add_zip(
             {
                 "playnite-export.json": json.dumps(
-                    {"games": [{"Name": "Dune 2"}]}
+                    {"games": [{"Id": "guid-dune", "Name": "Dune 2"}]}
                 )
             }
+        )
+        self.assertEqual(status, 200, body)
+        self.assertEqual(self.request("/data/thumbnails/doom.png")[0], 200)
+
+        status, body = self.reconcile(
+            {"games": [{"Id": "guid-dune", "Name": "Dune 2"}]}
         )
         self.assertEqual(status, 200, body)
         self.assertEqual(self.request("/data/thumbnails/doom.png")[0], 404)
         library = json.loads(self.request("/data/games.json")[1])["games"]
         self.assertEqual([game["title"] for game in library], ["Dune 2"])
 
-    def test_multipart_sync_accepts_export_and_thumbnail(self):
+    def test_resumable_batches_keep_already_transferred_games(self):
+        status, body = self.add_json(
+            {"games": [{"Id": "guid-doom", "Name": "Doom"}]}
+        )
+        self.assertEqual(status, 200, body)
+
+        # A later run after cancellation sees Doom and only uploads Dune 2.
+        status, body = self.add_json(
+            {
+                "games": [
+                    {"Id": "guid-doom", "Name": "Doom"},
+                    {"Id": "guid-dune", "Name": "Dune 2"},
+                ]
+            }
+        )
+        self.assertEqual(status, 200, body)
+        result = json.loads(body)
+        self.assertEqual(result["added"], ["Dune 2"])
+        self.assertEqual(result["skipped"], ["Doom"])
+        self.assertEqual(result["total"], 2)
+
+        status, body = self.reconcile(
+            {
+                "games": [
+                    {"Id": "guid-doom", "Name": "Doom"},
+                    {"Id": "guid-dune", "Name": "Dune 2"},
+                ]
+            }
+        )
+        self.assertEqual(status, 200, body)
+        self.assertEqual(json.loads(body), {"removed": [], "total": 2})
+
+    def test_multipart_add_accepts_export_and_thumbnail(self):
         body, content_type = self.multipart_body(
             {
                 "games": [
                     {
+                        "Id": "guid-goblins",
                         "Name": "Goblins 3",
                         "Thumbnail": "thumbnails/goblins.jpg",
                     }
@@ -226,7 +368,7 @@ class WashabiServerTestCase(unittest.TestCase):
             thumbnails=[("goblins.jpg", b"jpeg-bytes")],
         )
         status, response_body = self.request(
-            "/api/sync",
+            "/api/sync/games",
             method="POST",
             data=body,
             headers={
@@ -239,22 +381,30 @@ class WashabiServerTestCase(unittest.TestCase):
             self.request("/data/thumbnails/goblins-3.jpg")[1], b"jpeg-bytes"
         )
 
-    def test_invalid_sync_keeps_existing_library(self):
-        status, _ = self.sync_json({"games": [{"Name": "Doom"}]})
+    def test_invalid_add_and_reconcile_keep_existing_library(self):
+        status, _ = self.add_json({"games": [{"Name": "Doom"}]})
         self.assertEqual(status, 200)
         original = self.request("/data/games.json")[1]
 
-        status, body = self.sync_json({"games": [{"Description": "No title"}]})
+        status, body = self.add_json(
+            {"games": [{"Description": "No title"}]}
+        )
         self.assertEqual(status, 400)
         self.assertIn("game has no title", json.loads(body)["error"])
         self.assertEqual(self.request("/data/games.json")[1], original)
 
-        status, body = self.sync_json({"games": "invalid"})
+        status, body = self.add_json({"games": "invalid"})
+        self.assertEqual(status, 400)
+        self.assertEqual(self.request("/data/games.json")[1], original)
+
+        status, body = self.reconcile(
+            {"games": [{"Description": "No id or title"}]}
+        )
         self.assertEqual(status, 400)
         self.assertEqual(self.request("/data/games.json")[1], original)
 
     def test_rejects_path_traversal_and_unexpected_archive_files(self):
-        status, body = self.sync_zip(
+        status, body = self.add_zip(
             {
                 "playnite-export.json": json.dumps({"games": []}),
                 "../evil.txt": "nope",
@@ -263,17 +413,28 @@ class WashabiServerTestCase(unittest.TestCase):
         self.assertEqual(status, 400)
         self.assertIn("Unexpected file in archive", json.loads(body)["error"])
 
-        status, body = self.sync_zip(
+        status, body = self.add_zip(
             {"playnite-export.json": b"{not-json"}
         )
         self.assertEqual(status, 400)
 
         status, _ = self.request(
-            "/api/sync",
+            "/api/sync/games",
             method="POST",
             data=b"{}",
             headers={
                 "Content-Type": "text/plain",
+                "Authorization": f"Bearer {TOKEN}",
+            },
+        )
+        self.assertEqual(status, 415)
+
+        status, _ = self.request(
+            "/api/sync/reconcile",
+            method="POST",
+            data=b"{}",
+            headers={
+                "Content-Type": "application/zip",
                 "Authorization": f"Bearer {TOKEN}",
             },
         )

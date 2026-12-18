@@ -10,10 +10,11 @@ WASHABI_SYNC_TOKEN=change-me python3 scripts/server.py
 
 Then open <http://localhost:8000>. The repository contains no game data, so
 the page shows the marked example games until you synchronize a Playnite
-export or library. The sync endpoint is enabled when `WASHABI_SYNC_TOKEN` is
-set; without it the page is still served, but `POST /api/sync` returns HTTP
-503. Useful server options: `--host`, `--port`, `--data-dir`, and `--site-root`
-(defaults: `127.0.0.1`, `8000`, `<repo>/data`, and the repository root).
+export or library. The sync API is enabled when `WASHABI_SYNC_TOKEN` is set;
+without it the page is still served, but the `/api/sync/*` endpoints return
+HTTP 503. Useful server options: `--host`, `--port`, `--data-dir`, and
+`--site-root` (defaults: `127.0.0.1`, `8000`, `<repo>/data`, and the repository
+root).
 
 ## Tests
 
@@ -62,13 +63,15 @@ Framework 4.6.2 with `PlayniteSDK`). To install or update it:
    accepted as a legacy fallback; the user data directory is preferred because
    Playnite replaces extension folders on updates.
 4. Restart Playnite. On every `OnLibraryUpdated` event (after libraries and
-   metadata providers finish updating), the plugin builds a zip of
-   `playnite-export.json` and `thumbnails/` in the background and posts it to
-   `<serverUrl>/api/sync` with `Authorization: Bearer <syncToken>`. The server
-   validates and maps the export with `scripts/sync_playnite.py`, atomically
-   replaces `games.json` and `thumbnails/` in its data directory, and returns
-   the added/updated/removed counts. No user interaction is required. Failures
-   are logged to `sync.log` in the plugin's user data directory.
+   metadata providers finish updating), the plugin fetches the current library
+   identities, uploads only missing games in batches of 25 as zips of
+   `playnite-export.json` and `thumbnails/` to `<serverUrl>/api/sync/games`
+   with `Authorization: Bearer <syncToken>`, and finally reconciles removals
+   via `<serverUrl>/api/sync/reconcile`. Each accepted batch is persisted
+   immediately by `scripts/sync_playnite.py`, so a cancelled sync does not
+   require already transferred games to be sent again later. Existing games
+   are left untouched. No user interaction is required. Failures are logged to
+   `sync.log` in the plugin's user data directory.
 
 The Extensions menu also offers **Sync library to washabi** (manual push) and
 **Export library for washabi** (writes a JSON file plus `thumbnails/` for the
@@ -79,8 +82,14 @@ offline CLI).
 The server exposes:
 
 - `GET /api/health` — returns `{"status": "ok"}`.
-- `POST /api/sync` — authenticated with `Authorization: Bearer
-  <WASHABI_SYNC_TOKEN>`. Accepts:
+
+All sync endpoints below are authenticated with `Authorization: Bearer
+<WASHABI_SYNC_TOKEN>`; missing/wrong tokens return 401 and an unconfigured
+server token returns 503.
+
+- `GET /api/sync/library` — returns the current library identities
+  `{"games": [{"id", "title", "playniteId"}]}`.
+- `POST /api/sync/games` — incrementally adds missing games. Accepts:
   - `application/zip`: archive containing `playnite-export.json` and optional
     `thumbnails/<file>` entries (used by the Playnite plugin),
   - `multipart/form-data`: an `export` part with the JSON export plus optional
@@ -88,9 +97,14 @@ The server exposes:
   - `application/json`: a Playnite export (`{"games": [...]}` or a bare array)
     without local thumbnail files.
 
-  On success returns JSON with `added`, `updated`, `removed`, and `total`.
-  Invalid input returns HTTP 400 and leaves the existing library untouched;
-  missing/wrong tokens return 401.
+  Only games not already present are added; existing games are left untouched.
+  Each batch is persisted atomically and returns JSON with `added`, `skipped`,
+  and `total`. Invalid input returns HTTP 400 and leaves the existing library
+  untouched.
+- `POST /api/sync/reconcile` — accepts `application/json` with a Playnite export
+  whose games identify the complete current Playnite library (Playnite `Id`
+  and `Name` suffice). Removes washabi games absent from that list, prunes
+  unused thumbnails, and returns JSON with `removed` and `total`.
 
 Library viewing (`/`, `/data/games.json`, thumbnails) needs no authentication.
 
@@ -105,10 +119,12 @@ such as `Name`, `Description`, `Genres`, `ReleaseDate`, and
 python3 scripts/sync_playnite.py path/to/playnite-export.json
 ```
 
-It replaces `data/games.json` and `data/thumbnails/` with the games from
-Playnite, maps title/description/genre/year/thumbnail, reports added, updated,
-and removed games, and removes stale thumbnails. Local covers referenced by
-the export are copied; missing or unsupported thumbnails use
+It incrementally updates `data/games.json` and `data/thumbnails/`: games
+missing from washabi are added (mapped title/description/genre/year/thumbnail
+plus the optional Playnite GUID), existing games are left untouched, games
+missing from Playnite are removed, and stale thumbnails are pruned. It reports
+added, skipped, and removed games. Local covers referenced by the new games
+are copied; missing or unsupported thumbnails use
 `assets/thumbnail-placeholder.svg`. Use `--output` for a different JSON path.
 Invalid exports are rejected without touching the existing library.
 
@@ -141,10 +157,10 @@ publishes the image to GitHub Container Registry as
 release workflow in `.github/workflows/release.yml` tags that commit image with
 the TrunkVer release version (see the Releasing section).
 
-The server stores the synchronized library in `/app/data`, declared as a
-volume. Mount persistent storage there so the game library survives container
-replacements, and set `WASHABI_SYNC_TOKEN` to a secret shared with the
-Playnite plugin. For local testing:
+The server stores the synchronized library incrementally in `/app/data`,
+declared as a volume. Mount persistent storage there so the game library and
+per-batch sync progress survive container replacements, and set
+`WASHABI_SYNC_TOKEN` to a secret shared with the Playnite plugin. For local testing:
 
 ```sh
 docker build -t washabi .
