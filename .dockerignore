@@ -3,7 +3,7 @@
 .opencode
 docs
 playnite
-scripts
+scripts/__pycache__
 tests
 requirements.md
 README.md
