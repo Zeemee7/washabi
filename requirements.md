@@ -7,10 +7,7 @@
 - The target audience for the design and language is nerdy gamers.
 
 ## Game Library
-- The game library consists of the following games:
-  - "Doom"
-  - "Dune 2"
-  - "Goblins 3"
+- The game library should be able to handle up to 5000 games smoothly.
 - The user can use a fuzzy text search: Only the games with a matching title are displayed.
 - Each game consists of the following metadata:
   - Title
@@ -20,10 +17,11 @@
 
 ## Playnite integration
 - The user's game library present in [Playnite](github.com/JosefNemec/Playnite) is synchronized with the washabi game library:
-  - Games that are present in Playnite but not in washabi are added to washabi
+  - Games that are present in Playnite but not in washabi are added to washabi.
   - Games not in Playnite (anymore) but still in washabi are removed from washabi.
   - Washabi's required game metadata is taken from the game dataset in Playnite.
 - The synchronization takes place automatically without any user interaction, when the user opens Playnite, after Playnite has updated all libraries and is done fetching metadata from its providers.
+- If a Playnite extension is part of the project, it should be a plugin, not a script (see the [Playnite extension introduction](https://api.playnite.link/docs/tutorials/extensions/intro.html) for a reasoning.
 
 ## Deployment
 - If the project consists of a server part, it is deployed as a Docker image to GitHub.
