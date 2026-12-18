@@ -22,8 +22,8 @@ available, the frontend shows three marked example games.
   extension automatically sends the library to GitHub.
 - **Playnite** — desktop game library manager and authoritative source of game
   metadata (name, description, genres, release date, cover art).
-- **GitHub / GitHub Actions** — repository host, CI (tests), sync runner, and
-  Docker image publisher.
+- **GitHub / GitHub Actions** — repository host, CI (tests), sync runner,
+  Playnite plugin artifact publisher, and Docker image publisher.
 - **GitHub Container Registry (GHCR)** — stores the published washabi Docker
   images (`ghcr.io/zeemee7/washabi`).
 - **External `simon-erhardt.de` integration** — consumes the published Docker
@@ -48,6 +48,8 @@ GitHub repository (washabi) + GitHub Actions (.github/workflows/publish.yml)
   │     │     ├── removes import/, runs Python unittest suite
   │     │     └── commits removal of import/ and pushes (game data is never committed)
   │     ├── runs tests (when no import)
+  │     ├── builds Playnite plugin and uploads it as the GitHub Actions artifact
+  │     │     washabi-playnite-plugin (extension.yaml, Washabi.Playnite.dll, Playnite.SDK.dll)
   │     └── builds Dockerfile (working tree includes generated data/) and publishes image to GHCR
   │           ghcr.io/zeemee7/washabi:{latest,<commit-sha>}
   └── Dockerfile
@@ -173,13 +175,15 @@ Browser
   serves the static site on port 80 from `/usr/share/nginx/html` (`index.html`,
   `styles.css`, `app.js`, `assets/`, `data/`). `.dockerignore` keeps unrelated
   repository files out of the build context.
-- **Image publishing:** `.github/workflows/publish.yml` runs on every push to
-  `main` and via `workflow_dispatch`: builds the Playnite plugin with the .NET
-  SDK, syncs a Playnite import if present, runs tests, then builds the image
-  and pushes it to GitHub Container Registry as `ghcr.io/zeemee7/washabi`
-  tagged `latest` and with the commit SHA. It uses the workflow `GITHUB_TOKEN`
-  with `contents: write` and `packages: write` permissions; no deployment
-  secrets are needed.
+- **Image and plugin publishing:** `.github/workflows/publish.yml` runs on
+  every push to `main` and via `workflow_dispatch`: builds the Playnite plugin
+  with the .NET SDK and uploads it as the GitHub Actions artifact
+  `washabi-playnite-plugin` (`extension.yaml`, `Washabi.Playnite.dll`,
+  `Playnite.SDK.dll`), syncs a Playnite import if present, runs tests, then
+  builds the image and pushes it to GitHub Container Registry as
+  `ghcr.io/zeemee7/washabi` tagged `latest` and with the commit SHA. It uses
+  the workflow `GITHUB_TOKEN` with `contents: write` and `packages: write`
+  permissions; no deployment secrets are needed.
 - **Local development:** any static file server works, e.g.
   `python3 -m http.server 8000`. The container can be built and run locally
   with `docker build -t washabi .` and `docker run --rm -p 8080:80 washabi`.

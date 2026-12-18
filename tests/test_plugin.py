@@ -43,6 +43,21 @@ class PlaynitePluginTestCase(unittest.TestCase):
         self.assertEqual(config["repository"], "Zeemee7/washabi")
         self.assertEqual(config["branch"], "main")
 
+    def test_workflow_publishes_plugin_artifact(self):
+        workflow = (
+            ROOT / ".github" / "workflows" / "publish.yml"
+        ).read_text(encoding="utf-8")
+        self.assertIn("actions/upload-artifact@", workflow)
+        for filename in (
+            "extension.yaml",
+            "Washabi.Playnite.dll",
+            "Playnite.SDK.dll",
+        ):
+            self.assertIn(
+                f"playnite/bin/Release/net462/{filename}",
+                workflow,
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

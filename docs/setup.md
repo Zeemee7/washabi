@@ -24,15 +24,17 @@ python3 -m unittest discover -s tests
 The `playnite/` folder is a C# `GenericPlugin` project (targeting .NET
 Framework 4.6.2 with `PlayniteSDK`). To install or update it:
 
-1. Build it with the .NET SDK:
+1. Download the `washabi-playnite-plugin` artifact from a recent `Sync and
+   Publish` workflow run on GitHub (it is refreshed on every push to `main`
+   and on manual dispatch), or build it locally with the .NET SDK:
 
    ```sh
    dotnet build playnite/Washabi.Playnite.csproj --configuration Release
    ```
 
-2. Copy the contents of `playnite/bin/Release/net462/` (`extension.yaml`,
-   `Washabi.Playnite.dll`, and `Playnite.SDK.dll`) into Playnite's extensions
-   directory:
+2. Extract the artifact, or copy the contents of
+   `playnite/bin/Release/net462/` (`extension.yaml`, `Washabi.Playnite.dll`,
+   and `Playnite.SDK.dll`), into Playnite's extensions directory:
    - Portable Playnite: `<Playnite folder>/Extensions/washabi-exporter/`
    - Installed Playnite: `%AppData%\Playnite\Extensions\washabi-exporter/`
 
@@ -89,11 +91,12 @@ Invalid exports are rejected without touching the existing library.
 
 The project ships a `Dockerfile` that serves the static site with
 `nginx:1.31.8-alpine` on port 80. On every push to `main` (and via manual
-dispatch), `.github/workflows/publish.yml` builds the Playnite plugin, syncs a
-Playnite import if present, runs the tests, and publishes the image to GitHub
-Container Registry as `ghcr.io/zeemee7/washabi` with the tags `latest` and the
-commit SHA. It uses the built-in `GITHUB_TOKEN` (`packages: write`); no
-deployment secrets are required.
+dispatch), `.github/workflows/publish.yml` builds the Playnite plugin and
+uploads it as the `washabi-playnite-plugin` artifact, syncs a Playnite import
+if present, runs the tests, and publishes the image to GitHub Container
+Registry as `ghcr.io/zeemee7/washabi` with the tags `latest` and the commit
+SHA. It uses the built-in `GITHUB_TOKEN` (`packages: write`); no deployment
+secrets are required.
 
 Integration into and deployment to the `simon-erhardt.de` server (serving the
 image at `games.simon-erhardt.de`, including DNS, TLS, and Traefik routing) are

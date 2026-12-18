@@ -40,4 +40,5 @@ authentication: it is built for a single user and read-only data.
   - [Refined dark design for mature gamers](docs/decisions/0015-refined-dark-design-for-mature-gamers.md)
   - [Example games for an empty library](docs/decisions/0016-example-games-for-empty-library.md)
   - [Keep game data out of the repository](docs/decisions/0017-keep-game-data-out-of-repository.md)
+  - [Provide the Playnite plugin as a GitHub Actions artifact](docs/decisions/0018-playnite-plugin-as-github-artifact.md)
 - [Requirements](requirements.md)

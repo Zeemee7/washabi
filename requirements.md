@@ -29,6 +29,7 @@
 
 ## Deployment
 - If the project consists of a server part, it is deployed as a Docker image to GitHub.
+- Any Playnite extensions are provided as project artifacts in GitHub.
 
 ## Security
 - There is one single user.
