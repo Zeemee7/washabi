@@ -1,3 +1,8 @@
+> **Obsolete:** The release version scheme was superseded by
+> [0027 — Release version as UTC date and time](../0027-release-version-as-utc-date-and-time.md).
+> Requirements now define the release version directly as
+> `YYYYMMDD.HHMMSS.0.0` instead of a single timestamp component.
+
 # 0026 — Release versions without source or build references
 
 ## Context

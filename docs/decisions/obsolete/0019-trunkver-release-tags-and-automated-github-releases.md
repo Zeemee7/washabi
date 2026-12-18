@@ -1,7 +1,8 @@
 > **Obsolete:** The release versioning and tag format were superseded by
-> [0026 — Release versions without source or build references](../0026-release-versions-without-source-or-build-references.md).
-> Requirements now define the release version as `<UTC timestamp>.0.0` without
-> the TrunkVer source and build references. The tag-triggered release workflow
+> [0027 — Release version as UTC date and time](../0027-release-version-as-utc-date-and-time.md).
+> Requirements now define the release version as
+> `YYYYMMDD.HHMMSS.0.0` from the UTC date and time, without TrunkVer source
+> or build references. The tag-triggered release workflow
 > and automated GitHub release remain valid.
 
 # 0019 — TrunkVer release tags and automated GitHub releases

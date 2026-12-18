@@ -7,7 +7,7 @@ from datetime import datetime
 from pathlib import Path
 
 RELEASE_VERSION_PATTERN = re.compile(
-    r"^(?P<timestamp>[1-9][0-9]{13})\.0\.0$"
+    r"^(?P<date>[1-9][0-9]{7})\.(?P<time>[0-9]{6})\.0\.0$"
 )
 VERSION_LINE = re.compile(r"^Version\s*:.*$", re.MULTILINE)
 
@@ -16,22 +16,16 @@ def parse_release_version(version):
     match = RELEASE_VERSION_PATTERN.fullmatch(version)
     if not match:
         raise ValueError(f"Not a release version: {version}")
-    datetime.strptime(match.group("timestamp"), "%Y%m%d%H%M%S")
+    datetime.strptime(
+        match.group("date") + match.group("time"), "%Y%m%d%H%M%S"
+    )
     return match
 
 
 def playnite_version(version):
-    """Map a release version to a numeric .NET version accepted by Playnite.
-
-    Playnite validates the extension manifest version with
-    System.Version.TryParse, which accepts two to four numeric components that
-    each fit in a 32-bit signed integer. The 14-digit timestamp overflows that
-    range, so it is split into date and time. Playnite receives the four-part
-    Major.Minor.Build.Revision form with a `.0` revision, as required by the
-    release versioning scheme.
-    """
-    timestamp = parse_release_version(version).group("timestamp")
-    return f"{timestamp[0:8]}.{timestamp[8:14]}.0.0"
+    """Return the release version, which is a valid .NET version itself."""
+    parse_release_version(version)
+    return version
 
 
 def stamp_manifest(path, version):

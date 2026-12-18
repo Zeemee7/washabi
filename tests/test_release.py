@@ -11,8 +11,8 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import plugin_release  # noqa: E402
 
-RELEASE_VERSION_RE = re.compile(r"^[1-9][0-9]{13}\.0\.0$")
-SAMPLE_VERSION = "20261218225400.0.0"
+RELEASE_VERSION_RE = re.compile(r"^[1-9][0-9]{7}\.[0-9]{6}\.0\.0$")
+SAMPLE_VERSION = "20261218.225400.0.0"
 
 
 class PluginReleaseTestCase(unittest.TestCase):
@@ -21,10 +21,12 @@ class PluginReleaseTestCase(unittest.TestCase):
         for invalid in (
             "v1.2.3",
             "20261218225400.0.0-gabc1234-local",
-            "20261218225400.0.0.0",
-            "20261318225400.0.0",
-            "2026121822540.0.0",
-            "20261218225400.0.1",
+            "20261218225400.0.0",
+            "20261218.225400.0.0.0",
+            "20261318.225400.0.0",
+            "20261218.250000.0.0",
+            "20261218.22540.0.0",
+            "20261218.225400.0.1",
         ):
             with self.subTest(version=invalid), self.assertRaises(ValueError):
                 plugin_release.parse_release_version(invalid)

@@ -242,18 +242,17 @@ Browser
   `ghcr.io/zeemee7/washabi` tagged `latest` and with the commit SHA. It uses
   the workflow `GITHUB_TOKEN` with `packages: write` (no `contents: write`).
 - **Releases:** `scripts/release.sh` fetches the latest commit on `main`,
-  creates a release version tag based on
-  [TrunkVer](https://trunkver.org) without the source and build references
-  (`<UTC timestamp>.0.0`, e.g. `20261218230055.0.0`), and pushes it.
+  creates a release version tag from the current UTC date and time using the
+  `Major.Minor.Build.Revision` scheme (`YYYYMMDD.HHMMSS.0.0`, e.g.
+  `20261218.230055.0.0`), and pushes it.
   `.github/workflows/release.yml` triggers on those tags, validates the
-  release version and that the tagged commit is on `main`, runs tests, derives
-  a valid .NET extension version (`YYYYMMDD.HHMMSS.0.0`) from the tag
-  timestamp, stamps and builds the Playnite plugin, packages it with
-  `extension.yaml`, `Washabi.Playnite.dll`, and `Playnite.SDK.dll`, retags the
-  commit-SHA Docker image with the release version, and creates a GitHub
-  release with the plugin zip attached via `gh release create`. Both workflows
-  use the workflow `GITHUB_TOKEN`; no deployment secrets are stored in the
-  repository.
+  release version and that the tagged commit is on `main`, runs tests, stamps
+  the same version into the Playnite plugin manifest, builds and packages it
+  with `extension.yaml`, `Washabi.Playnite.dll`, and `Playnite.SDK.dll`,
+  retags the commit-SHA Docker image with the release version, and creates a
+  GitHub release with the plugin zip attached via `gh release create`. Both
+  workflows use the workflow `GITHUB_TOKEN`; no deployment secrets are stored
+  in the repository.
 - **Local development:** run `WASHABI_SYNC_TOKEN=<token> python3
   scripts/server.py` (serves <http://localhost:8000> with the sync endpoint
   enabled; omit the variable to view only). The container can be built and run
@@ -347,4 +346,5 @@ Browser
 - [0023 — Python standard-library HTTP server replacing nginx](decisions/0023-python-stdlib-http-server.md)
 - [0024 — Incremental, resumable Playnite synchronization](decisions/0024-incremental-resumable-playnite-sync.md)
 - [0025 — Stable Playnite game identity for incremental sync](decisions/0025-stable-playnite-game-identity.md)
-- [0026 — Release versions without source or build references](decisions/0026-release-versions-without-source-or-build-references.md)
+- [0026 — Release versions without source or build references (obsolete)](decisions/obsolete/0026-release-versions-without-source-or-build-references.md)
+- [0027 — Release version as UTC date and time](decisions/0027-release-version-as-utc-date-and-time.md)

@@ -1,5 +1,5 @@
 > **Obsolete:** The tag format and Playnite version mapping were superseded by
-> [0026 — Release versions without source or build references](../0026-release-versions-without-source-or-build-references.md).
+> [0027 — Release version as UTC date and time](../0027-release-version-as-utc-date-and-time.md).
 > Release tags no longer contain source or build references, and the Playnite
 > manifest version now appends a `.0` revision as required.
 

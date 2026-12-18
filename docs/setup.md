@@ -137,15 +137,14 @@ scripts/release.sh
 ```
 
 The script fetches the latest commit on `main`, creates a release version
-based on [TrunkVer](https://trunkver.org) without the source and build
-references (`<UTC timestamp>.0.0`, for example `20261218230055.0.0`), and
-pushes a tag with that version. The tag push triggers
-`.github/workflows/release.yml`, which validates the release version and that
-its commit is on `main`, runs the tests, stamps the Playnite plugin manifest
-version (the four-part `.NET` version derived from the timestamp with a `.0`
-revision), builds and packages the plugin, tags the commit's Docker image with
-the release version, and creates a GitHub release with generated notes and the
-plugin zip attached. Only create releases whose commit has already been published
+from the current UTC date and time in the `Major.Minor.Build.Revision` scheme
+(`YYYYMMDD.HHMMSS.0.0`, for example `20261218.230055.0.0` for
+2026-12-18 23:00:55 UTC), and pushes a tag with that version. The tag push
+triggers `.github/workflows/release.yml`, which validates the release version
+and that its commit is on `main`, runs the tests, stamps the same version into
+the Playnite plugin manifest, builds and packages the plugin, tags the
+commit's Docker image with the release version, and creates a GitHub release
+with generated notes and the plugin zip attached. Only create releases whose commit has already been published
 successfully by the `Publish` workflow (the release workflow waits for the
 commit image to appear).
 

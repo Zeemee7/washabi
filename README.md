@@ -14,8 +14,8 @@ library by a small C# Playnite plugin that sends only missing games over HTTP
 in incremental, resumable batches to the washabi server, whether it runs
 locally or at `games.simon-erhardt.de`, and reconciles removed games. The
 server stores the library in a persistent data volume. Releases are triggered
-from the developer machine with a TrunkVer-based release version tag and
-publish a GitHub release with the versioned Playnite extension plus a
+from the developer machine with a UTC date-and-time based release version tag
+and publish a GitHub release with the versioned Playnite extension plus a
 release-tagged Docker image.
 
 The app is publicly available at <https://games.simon-erhardt.de> as part of
@@ -54,5 +54,6 @@ the HTTP sync endpoint is protected by a shared token.
   - [Python standard-library HTTP server replacing nginx](docs/decisions/0023-python-stdlib-http-server.md)
   - [Incremental, resumable Playnite synchronization](docs/decisions/0024-incremental-resumable-playnite-sync.md)
   - [Stable Playnite game identity for incremental sync](docs/decisions/0025-stable-playnite-game-identity.md)
-  - [Release versions without source or build references](docs/decisions/0026-release-versions-without-source-or-build-references.md)
+  - [Release versions without source or build references (obsolete)](docs/decisions/obsolete/0026-release-versions-without-source-or-build-references.md)
+  - [Release version as UTC date and time](docs/decisions/0027-release-version-as-utc-date-and-time.md)
 - [Requirements](requirements.md)
