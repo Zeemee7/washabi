@@ -1,4 +1,5 @@
 import json
+import re
 import unittest
 from pathlib import Path
 
@@ -23,6 +24,7 @@ class PlaynitePluginTestCase(unittest.TestCase):
         )
         self.assertEqual(manifest["Type"], "GenericPlugin")
         self.assertTrue(manifest["Module"].endswith(".dll"))
+        self.assertRegex(manifest["Version"], r"^\d+(\.\d+){1,3}$")
 
     def test_powershell_script_extension_is_removed(self):
         self.assertEqual(list(PLUGIN_DIR.glob("*.psm1")), [])
@@ -43,20 +45,33 @@ class PlaynitePluginTestCase(unittest.TestCase):
         self.assertEqual(config["repository"], "Zeemee7/washabi")
         self.assertEqual(config["branch"], "main")
 
-    def test_workflow_publishes_plugin_artifact(self):
+    def test_publish_workflow_publishes_commit_image_for_release(self):
         workflow = (
             ROOT / ".github" / "workflows" / "publish.yml"
         ).read_text(encoding="utf-8")
-        self.assertIn("actions/upload-artifact@", workflow)
+        self.assertIn("ghcr.io/zeemee7/washabi:${{ github.sha }}", workflow)
+        self.assertNotIn("actions/upload-artifact@", workflow)
+
+    def test_release_workflow_packages_plugin_and_creates_release(self):
+        workflow = (
+            ROOT / ".github" / "workflows" / "release.yml"
+        ).read_text(encoding="utf-8")
+        self.assertRegex(workflow, r"tags:\s*\n\s*-\s*\"\[0-9\]\*\"")
+        self.assertIn("gh release create", workflow)
+        self.assertIn("--generate-notes", workflow)
+        self.assertIn("scripts/plugin_release.py stamp-manifest", workflow)
+        self.assertIn("ghcr.io/zeemee7/washabi", workflow)
+        self.assertIn("$IMAGE:$GITHUB_REF_NAME", workflow)
         for filename in (
             "extension.yaml",
             "Washabi.Playnite.dll",
             "Playnite.SDK.dll",
         ):
-            self.assertIn(
-                f"playnite/bin/Release/net462/{filename}",
-                workflow,
-            )
+            self.assertIn(filename, workflow)
+        self.assertRegex(
+            workflow,
+            r"washabi-playnite-plugin-\$\{?GITHUB_REF_NAME\}?\.zip",
+        )
 
 
 if __name__ == "__main__":

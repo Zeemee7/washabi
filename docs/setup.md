@@ -24,15 +24,16 @@ python3 -m unittest discover -s tests
 The `playnite/` folder is a C# `GenericPlugin` project (targeting .NET
 Framework 4.6.2 with `PlayniteSDK`). To install or update it:
 
-1. Download the `washabi-playnite-plugin` artifact from a recent `Sync and
-   Publish` workflow run on GitHub (it is refreshed on every push to `main`
-   and on manual dispatch), or build it locally with the .NET SDK:
+1. Download `washabi-playnite-plugin-<version>.zip` from the latest
+   [GitHub release](https://github.com/Zeemee7/washabi/releases) (the
+   extension version corresponds to the TrunkVer release version), or build it
+   locally with the .NET SDK:
 
    ```sh
    dotnet build playnite/Washabi.Playnite.csproj --configuration Release
    ```
 
-2. Extract the artifact, or copy the contents of
+2. Extract the release zip, or copy the contents of
    `playnite/bin/Release/net462/` (`extension.yaml`, `Washabi.Playnite.dll`,
    and `Playnite.SDK.dll`), into Playnite's extensions directory:
    - Portable Playnite: `<Playnite folder>/Extensions/washabi-exporter/`
@@ -58,7 +59,7 @@ Framework 4.6.2 with `PlayniteSDK`). To install or update it:
    folders on updates.
 4. Restart Playnite. On every `OnLibraryUpdated` event (after libraries and
    metadata providers finish updating), the plugin commits `import/` to GitHub
-   in the background. The `Sync and Publish` workflow builds the plugin, runs
+   in the background. The `Sync and Publish` workflow runs
    `scripts/sync_playnite.py`, removes `import/` and commits only that
    removal, runs the tests, and publishes the Docker image with the generated
    `data/games.json` and `data/thumbnails/` inside it (those generated files
@@ -87,15 +88,35 @@ the export are copied; missing or unsupported thumbnails use
 `assets/thumbnail-placeholder.svg`. Use `--output` for a different JSON path.
 Invalid exports are rejected without touching the existing library.
 
+## Releasing
+
+From a checkout with push access to the repository, run:
+
+```sh
+scripts/release.sh
+```
+
+The script fetches the latest commit on `main`, creates a
+[TrunkVer](https://trunkver.org) tag
+`<UTC timestamp>.0.0-g<short-sha>-local`, and pushes it. The tag push triggers
+`.github/workflows/release.yml`, which validates the tag and that its commit is
+on `main`, runs the tests, stamps the Playnite plugin manifest version, builds
+and packages the plugin, tags the commit's Docker image with the release
+version, and creates a GitHub release with generated notes and the plugin zip
+attached. Only create releases whose commit has already been published
+successfully by the `Sync and Publish` workflow (the release workflow waits for
+the commit image to appear).
+
 ## Deployment
 
 The project ships a `Dockerfile` that serves the static site with
-`nginx:1.31.8-alpine` on port 80. On every push to `main` (and via manual
-dispatch), `.github/workflows/publish.yml` builds the Playnite plugin and
-uploads it as the `washabi-playnite-plugin` artifact, syncs a Playnite import
-if present, runs the tests, and publishes the image to GitHub Container
-Registry as `ghcr.io/zeemee7/washabi` with the tags `latest` and the commit
-SHA. It uses the built-in `GITHUB_TOKEN` (`packages: write`); no deployment
+`nginx:1.31.11-alpine` on port 80. On every push to `main` (and via manual
+dispatch), `.github/workflows/publish.yml` syncs a Playnite import if present,
+runs the tests, and publishes the image to GitHub Container Registry as
+`ghcr.io/zeemee7/washabi` with the tags `latest` and the commit SHA. The
+release workflow in `.github/workflows/release.yml` tags that commit image with
+the TrunkVer release version (see the Releasing section). Both workflows use the
+built-in `GITHUB_TOKEN` (`contents: write` and `packages: write`); no deployment
 secrets are required.
 
 Integration into and deployment to the `simon-erhardt.de` server (serving the

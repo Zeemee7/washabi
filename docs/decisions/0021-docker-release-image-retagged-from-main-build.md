@@ -1,0 +1,46 @@
+# 0021 — Tag the release Docker image from the commit-SHA image build
+
+## Context
+
+The requirements state that Docker images associated with a release are
+tagged with the release version. Game library data (`data/games.json` and
+`data/thumbnails/`) is generated during the `Sync and Publish` workflow from
+the Playnite import bundle and is deliberately not committed to the repository
+(decision 0017). A release workflow triggered by a tag checks out a clean
+commit without that generated data, so building the Docker image there would
+produce an empty library unless the data were persisted elsewhere.
+
+## Options
+
+- **Rebuild the Docker image in the release workflow from the tagged commit**
+  - Pros: the release workflow is self-contained and builds again from source.
+  - Cons: the generated game data is absent in a fresh checkout, so the
+    released image would show only the marked example games.
+- **Persist generated game data between workflows (data branch, artifact, or
+  cache) and rebuild the release image from it**
+  - Pros: the release image can be rebuilt from source at tag time.
+  - Cons: adds a long-lived data store or artifacts with expiry and race
+    conditions; a data branch contradicts keeping game data out of the
+    repository; duplicates the image build.
+- **Retag the commit-SHA image already published by the `Sync and Publish`
+  workflow for the tagged commit**
+  - Pros: reuses the exact image built with the synchronized game data;
+    `docker buildx imagetools create` publishes a new tag without rebuilding
+    or pulling layers; the tagged commit is on `main`, so the source image is
+    expected to exist; no game data leaves the build workflow.
+  - Cons: the release depends on the main workflow having successfully
+    published the commit image first, so the release workflow waits and retries
+    for a bounded time; the Docker release image is not rebuilt on the release
+    workflow's runner.
+
+## Decision
+
+The `Sync and Publish` workflow continues to publish
+`ghcr.io/zeemee7/washabi:latest` and
+`ghcr.io/zeemee7/washabi:<commit-sha>` on every push to `main`. The release
+workflow logs in to GitHub Container Registry, waits up to five minutes for
+the tagged commit's image to exist, and then tags it with the TrunkVer release
+version using `docker buildx imagetools create --tag
+ghcr.io/zeemee7/washabi:$<tag> ghcr.io/zeemee7/washabi:<commit-sha>`.
+Release images therefore contain the latest synchronized library for that
+commit and carry the release version required by the deployment contract.

@@ -28,8 +28,9 @@
 - If a Playnite extension is part of the project, it should be a plugin, not a script (see the [Playnite extension introduction](https://api.playnite.link/docs/tutorials/extensions/intro.html) for a reasoning.
 
 ## Deployment
-- If the project consists of a server part, it is deployed as a Docker image to GitHub.
-- Any Playnite extensions are provided as project artifacts in GitHub.
+- If the project consists of a server part, it is deployed as a Docker image to GitHub. Docker images associated to a certain release are tagged with the release version.
+- If the project consists of a Playnite extension, it is added as a release artifact. The extension's version corresponds to the release version.
+- There is a release script that can be run on the developer machine. It creates and pushes a [TrunkVer](https://trunkver.org) tag on the latest commit on `main`. Everytime such a tag is pushed, a GitHub release is created. On the release page, all release artifacts can be downloaded.
 
 ## Security
 - There is one single user.

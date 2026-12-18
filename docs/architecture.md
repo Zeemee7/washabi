@@ -22,10 +22,15 @@ available, the frontend shows three marked example games.
   extension automatically sends the library to GitHub.
 - **Playnite** — desktop game library manager and authoritative source of game
   metadata (name, description, genres, release date, cover art).
+- **Single user (developer machine)** — runs `scripts/release.sh` to create
+  and push a TrunkVer release tag.
 - **GitHub / GitHub Actions** — repository host, CI (tests), sync runner,
-  Playnite plugin artifact publisher, and Docker image publisher.
+  Docker image publisher, and release publisher (GitHub Releases with the
+  versioned Playnite plugin; tag-triggered release workflow).
 - **GitHub Container Registry (GHCR)** — stores the published washabi Docker
-  images (`ghcr.io/zeemee7/washabi`).
+  images (`ghcr.io/zeemee7/washabi`), tagged with the commit SHA and `latest`
+  by the main workflow and with the TrunkVer release version by the release
+  workflow.
 - **External `simon-erhardt.de` integration** — consumes the published Docker
   image and serves it at `games.simon-erhardt.de`; owned outside this
   repository.
@@ -48,16 +53,21 @@ GitHub repository (washabi) + GitHub Actions (.github/workflows/publish.yml)
   │     │     ├── removes import/, runs Python unittest suite
   │     │     └── commits removal of import/ and pushes (game data is never committed)
   │     ├── runs tests (when no import)
-  │     ├── builds Playnite plugin and uploads it as the GitHub Actions artifact
-  │     │     washabi-playnite-plugin (extension.yaml, Washabi.Playnite.dll, Playnite.SDK.dll)
   │     └── builds Dockerfile (working tree includes generated data/) and publishes image to GHCR
   │           ghcr.io/zeemee7/washabi:{latest,<commit-sha>}
+  ├── on pushed TrunkVer tag (from scripts/release.sh on the developer machine):
+  │     .github/workflows/release.yml
+  │     ├── validates TrunkVer tag and that its commit is on main
+  │     ├── runs tests, stamps derived numeric Playnite version into extension.yaml
+  │     ├── builds plugin and attaches washabi-playnite-plugin-<tag>.zip to GitHub release
+  │     ├── retags commit-SHA image to ghcr.io/zeemee7/washabi:<trunkver>
+  │     └── creates GitHub release with generated notes and downloadable plugin zip
   └── Dockerfile
-        └── nginx:1.31.8-alpine image serving static files on port 80
+        └── nginx:1.31.11-alpine image serving static files on port 80
               │
               ▼
 GitHub Container Registry (ghcr.io)
-  └── published image
+  └── published images: latest, commit SHA, TrunkVer release tags
               │
               ▼
 External simon-erhardt.de deployment (outside this project)
@@ -171,19 +181,26 @@ Browser
 - **Public URL:** <https://games.simon-erhardt.de>. The integration into and
   deployment to `simon-erhardt.de` (including DNS, TLS, and reverse proxy
   configuration) are outside this project; it consumes the published image.
-- **Container image:** `Dockerfile` builds an `nginx:1.31.8-alpine` image that
+- **Container image:** `Dockerfile` builds an `nginx:1.31.11-alpine` image that
   serves the static site on port 80 from `/usr/share/nginx/html` (`index.html`,
   `styles.css`, `app.js`, `assets/`, `data/`). `.dockerignore` keeps unrelated
   repository files out of the build context.
-- **Image and plugin publishing:** `.github/workflows/publish.yml` runs on
-  every push to `main` and via `workflow_dispatch`: builds the Playnite plugin
-  with the .NET SDK and uploads it as the GitHub Actions artifact
-  `washabi-playnite-plugin` (`extension.yaml`, `Washabi.Playnite.dll`,
-  `Playnite.SDK.dll`), syncs a Playnite import if present, runs tests, then
-  builds the image and pushes it to GitHub Container Registry as
-  `ghcr.io/zeemee7/washabi` tagged `latest` and with the commit SHA. It uses
-  the workflow `GITHUB_TOKEN` with `contents: write` and `packages: write`
-  permissions; no deployment secrets are needed.
+- **Continuous integration:** `.github/workflows/publish.yml` runs on every push
+  to `main` and via `workflow_dispatch`: syncs a Playnite import if present,
+  runs tests, then builds the image and pushes it to GitHub Container Registry
+  as `ghcr.io/zeemee7/washabi` tagged `latest` and with the commit SHA.
+- **Releases:** `scripts/release.sh` fetches the latest commit on `main`,
+  creates a [TrunkVer](https://trunkver.org) tag
+  `<UTC timestamp>.0.0-g<short-sha>-local`, and pushes it.
+  `.github/workflows/release.yml` triggers on those tags, validates the tag and
+  that the tagged commit is on `main`, runs tests, derives a valid .NET
+  extension version (`YYYY.MM.DD.HHMMSS`) from the tag timestamp, stamps and
+  builds the Playnite plugin, packages it with `extension.yaml`,
+  `Washabi.Playnite.dll`, and `Playnite.SDK.dll`, retags the commit-SHA Docker
+  image with the release version (so the generated game data is preserved), and
+  creates a GitHub release with the plugin zip attached via `gh release create`.
+  Both workflows use the workflow `GITHUB_TOKEN` with `contents: write` and
+  `packages: write` permissions; no deployment secrets are needed.
 - **Local development:** any static file server works, e.g.
   `python3 -m http.server 8000`. The container can be built and run locally
   with `docker build -t washabi .` and `docker run --rm -p 8080:80 washabi`.
@@ -224,9 +241,14 @@ Browser
   placeholder fallback, stale thumbnail cleanup, duplicate slugs, atomic
   failure on invalid input, and the CLI report.
 - `tests/test_plugin.py` verifies the Playnite manifest declares a
-  `GenericPlugin` DLL, no PowerShell script extension remains, the C# project
-  references `PlayniteSDK` and `OnLibraryUpdated`, and the example config has
-  the expected fields.
+  `GenericPlugin` DLL with a valid .NET version, no PowerShell script extension
+  remains, the C# project references `PlayniteSDK` and `OnLibraryUpdated`, the
+  example config has the expected fields, and the publish/release workflows
+  provide the commit-SHA image, tag-triggered release, plugin zip, release
+  version image tag, and GitHub release.
+- `tests/test_release.py` verifies TrunkVer validation, numeric Playnite version
+  mapping, manifest stamping, and that `scripts/release.sh` pushes a valid
+  TrunkVer tag on the remote `main` HEAD.
 
 ## Relationships to decisions
 
@@ -247,3 +269,7 @@ Browser
 - [0015 — Refined dark design for mature gamers](decisions/0015-refined-dark-design-for-mature-gamers.md)
 - [0016 — Example games for an empty library](decisions/0016-example-games-for-empty-library.md)
 - [0017 — Keep game data out of the repository](decisions/0017-keep-game-data-out-of-repository.md)
+- [0018 — Provide the Playnite plugin as a GitHub Actions artifact (obsolete)](decisions/obsolete/0018-playnite-plugin-as-github-artifact.md)
+- [0019 — TrunkVer release tags and automated GitHub releases](decisions/0019-trunkver-release-tags-and-automated-github-releases.md)
+- [0020 — Map the TrunkVer release tag to a numeric Playnite plugin version](decisions/0020-playnite-plugin-version-mapping.md)
+- [0021 — Tag the release Docker image from the commit-SHA image build](decisions/0021-docker-release-image-retagged-from-main-build.md)

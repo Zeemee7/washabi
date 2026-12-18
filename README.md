@@ -11,7 +11,10 @@ is stored in the repository; until the library is synchronized, the page shows
 three marked example games (Doom, Dune 2, Goblins 3). The library is synchronized
 automatically from the user's [Playnite](https://github.com/JosefNemec/Playnite)
 library through a small C# Playnite plugin that commits to GitHub, where GitHub
-Actions updates the data and publishes the site's Docker image.
+Actions updates the data and publishes the site's Docker image. Releases are
+triggered from the developer machine with a TrunkVer tag and publish a GitHub
+release with the versioned Playnite extension plus a release-tagged Docker
+image.
 
 The app is publicly available at <https://games.simon-erhardt.de> as part of
 the `simon-erhardt.de` server; integrating and deploying it there is handled
@@ -40,5 +43,8 @@ authentication: it is built for a single user and read-only data.
   - [Refined dark design for mature gamers](docs/decisions/0015-refined-dark-design-for-mature-gamers.md)
   - [Example games for an empty library](docs/decisions/0016-example-games-for-empty-library.md)
   - [Keep game data out of the repository](docs/decisions/0017-keep-game-data-out-of-repository.md)
-  - [Provide the Playnite plugin as a GitHub Actions artifact](docs/decisions/0018-playnite-plugin-as-github-artifact.md)
+  - [Provide the Playnite plugin as a GitHub Actions artifact (obsolete)](docs/decisions/obsolete/0018-playnite-plugin-as-github-artifact.md)
+  - [TrunkVer release tags and automated GitHub releases](docs/decisions/0019-trunkver-release-tags-and-automated-github-releases.md)
+  - [Map the TrunkVer release tag to a numeric Playnite plugin version](docs/decisions/0020-playnite-plugin-version-mapping.md)
+  - [Tag the release Docker image from the commit-SHA image build](docs/decisions/0021-docker-release-image-retagged-from-main-build.md)
 - [Requirements](requirements.md)

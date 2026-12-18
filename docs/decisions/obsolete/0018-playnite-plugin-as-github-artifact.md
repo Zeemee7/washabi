@@ -1,3 +1,9 @@
+> **Obsolete:** Superseded by
+> [0019 — TrunkVer release tags and automated GitHub releases](../0019-trunkver-release-tags-and-automated-github-releases.md).
+> The requirements now define versioned releases: the Playnite extension is a
+> downloadable asset of a TrunkVer-tagged GitHub release whose version matches
+> the release version, replacing the ephemeral GitHub Actions artifact.
+
 # 0018 — Provide the Playnite plugin as a GitHub Actions artifact
 
 ## Context
