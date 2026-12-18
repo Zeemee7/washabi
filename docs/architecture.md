@@ -89,10 +89,11 @@ Browser
 - **Accessibility:** semantic landmarks (`header`, `main`, `footer`), `h1`–`h3`
   heading hierarchy, live status/count announcements, native focus support,
   meaningful image fallbacks, and `prefers-reduced-motion` handling.
-- **Design:** dark retro-terminal theme aimed at nerdy gamers — wasabi-green
-  accents on a near-black grid background, system monospace typography,
-  glowing card hover, stylized wasabi root SVG logo, card cover art, and
-  gamer-oriented copy.
+- **Design:** refined dark editorial theme aimed at mature gamers with large
+  libraries — restrained wasabi-green accents on a dark neutral background,
+  system sans-serif typography, subtle card surfaces and hover states, a
+  slightly denser responsive grid, stylized wasabi root SVG logo, card cover
+  art, and neutral professional copy.
 
 ### Playnite synchronization
 
@@ -223,7 +224,7 @@ Browser
 - [0002 — JSON file as game data source](decisions/0002-json-file-as-data-source.md)
 - [0003 — No authentication for a single user](decisions/0003-no-authentication.md)
 - [0004 — Client-side fuzzy title search](decisions/0004-client-side-fuzzy-title-search.md)
-- [0005 — Retro terminal design and gamer-oriented language](decisions/0005-retro-terminal-design-for-nerdy-gamers.md)
+- [0005 — Retro terminal design and gamer-oriented language (obsolete)](decisions/obsolete/0005-retro-terminal-design-for-nerdy-gamers.md)
 - [0006 — Dependabot for dependency updates](decisions/0006-dependabot-for-dependency-updates.md)
 - [0007 — Playnite sync via offline JSON export (obsolete)](decisions/obsolete/0007-playnite-sync-via-offline-json-export.md)
 - [0008 — Playnite metadata mapping and full-replacement sync](decisions/0008-playnite-metadata-mapping.md)
@@ -233,3 +234,4 @@ Browser
 - [0012 — Publish a Docker image to GitHub Container Registry](decisions/0012-publish-docker-image-to-github.md)
 - [0013 — Playnite integration as a C# generic plugin](decisions/0013-playnite-csharp-generic-plugin.md)
 - [0014 — Incremental game card rendering for large libraries](decisions/0014-incremental-game-card-rendering.md)
+- [0015 — Refined dark design for mature gamers](decisions/0015-refined-dark-design-for-mature-gamers.md)

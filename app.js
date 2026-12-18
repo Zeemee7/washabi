@@ -96,8 +96,12 @@ function createGameCard(game) {
   return card;
 }
 
+function formatAmount(amount) {
+  return amount.toLocaleString();
+}
+
 function pluralizeGames(amount) {
-  return `${amount} ${amount === 1 ? "game" : "games"}`;
+  return `${formatAmount(amount)} ${amount === 1 ? "game" : "games"}`;
 }
 
 function stopObserving() {
@@ -170,8 +174,8 @@ function render() {
 
   if (visibleGames.length === 0) {
     status.textContent = isFiltered
-      ? "No matches. Try fewer characters."
-      : "The stash is empty.";
+      ? "No games match your search."
+      : "Your library is empty.";
     return;
   }
 

@@ -1,3 +1,9 @@
+> **Obsolete:** Superseded by
+> [0015 — Refined dark design for mature gamers](../0015-refined-dark-design-for-mature-gamers.md).
+> The requirements changed the target audience from nerdy gamers to mature
+> gamers with a serious interest in gaming and a large game library, so the
+> playful retro-terminal aesthetic and informal copy no longer fit.
+
 # 0005 — Retro terminal design and gamer-oriented language
 
 ## Context
