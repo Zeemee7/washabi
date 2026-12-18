@@ -5,3 +5,5 @@ playnite/obj/
 playnite/config.json
 playnite/sync.log
 import/
+data/games.json
+data/thumbnails/

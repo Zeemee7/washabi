@@ -4,12 +4,14 @@
 
 washabi is a static single-page web application that presents one user's game
 library in the browser. There is no backend application logic, database, or
-authentication. The library data and thumbnail images live in the repository
-(`data/games.json`, `data/thumbnails/`) and are synchronized automatically
-from the user's Playnite library through GitHub and GitHub Actions. The site
-is packaged as an nginx Docker image and published to GitHub Container
-Registry (GHCR); integration into and deployment to `simon-erhardt.de`
-(serving it at <https://games.simon-erhardt.de>) are outside this project.
+authentication. The repository contains no game list or metadata: the library
+data and thumbnail images (`data/games.json`, `data/thumbnails/`) are
+generated during the build from the user's Playnite library through GitHub
+and GitHub Actions, and are not committed. The site is packaged as an nginx
+Docker image and published to GitHub Container Registry (GHCR); integration
+into and deployment to `simon-erhardt.de` (serving it at
+<https://games.simon-erhardt.de>) are outside this project. When no data is
+available, the frontend shows three marked example games.
 
 ## Actors
 
@@ -42,11 +44,11 @@ GitHub repository (washabi) + GitHub Actions (.github/workflows/publish.yml)
   ├── on push to main / manual dispatch:
   │     ├── if import/playnite-export.json exists:
   │     │     ├── scripts/sync_playnite.py import/playnite-export.json
-  │     │     │     └── maps metadata, atomically writes data/games.json + data/thumbnails/
+  │     │     │     └── maps metadata, atomically writes data/games.json + data/thumbnails/ (git-ignored)
   │     │     ├── removes import/, runs Python unittest suite
-  │     │     └── commits "feat: Sync game library from Playnite" and pushes
+  │     │     └── commits removal of import/ and pushes (game data is never committed)
   │     ├── runs tests (when no import)
-  │     └── builds Dockerfile and publishes image to GHCR
+  │     └── builds Dockerfile (working tree includes generated data/) and publishes image to GHCR
   │           ghcr.io/zeemee7/washabi:{latest,<commit-sha>}
   └── Dockerfile
         └── nginx:1.31.8-alpine image serving static files on port 80
@@ -60,10 +62,10 @@ External simon-erhardt.de deployment (outside this project)
   └── pulls image, routes https://games.simon-erhardt.de (DNS/TLS/Traefik)
 
 Browser
-  └── static site (index.html, styles.css, app.js, assets/, data/)
-        ├── fetches data/games.json
+  └── static site (index.html, styles.css, app.js, assets/, optional data/)
+        ├── fetches data/games.json (404 or empty library -> marked example games)
         ├── renders game cards with lazy-loaded thumbnails from data/thumbnails/
-        ├── fuzzy title search, live count, empty/error states
+        ├── fuzzy title search, live count, example/empty/error states
         └── relative image paths resolved against data/games.json URL
 ```
 
@@ -120,9 +122,10 @@ Browser
 - **GitHub Actions sync:** a push containing `import/playnite-export.json`
   triggers `.github/workflows/publish.yml`. The workflow runs
   `python3 scripts/sync_playnite.py import/playnite-export.json`, removes
-  `import/`, runs the test suite, commits the updated `data/games.json` and
-  `data/thumbnails/` with the workflow token, pushes, and publishes the
-  updated working tree as a Docker image.
+  `import/`, runs the test suite, commits only the removal of `import/` with
+  the workflow token, pushes, and publishes the updated working tree as a
+  Docker image. The generated `data/games.json` and `data/thumbnails/` are
+  git-ignored and never committed.
 - **Sync CLI:** `scripts/sync_playnite.py` (Python standard library only) is
   still usable manually with any Playnite JSON export:
   `python3 scripts/sync_playnite.py playnite.json`. It accepts
@@ -149,13 +152,15 @@ Browser
 
 ### Data
 
-- **Storage:** `data/games.json` containing a `games` array plus
-  `data/thumbnails/` images. Fields per game: `id`, `title`, `genre`, `year`,
-  `description`, `thumbnail`. `thumbnail` is a path relative to `games.json`
-  (`thumbnails/<id>.<ext>` or `../assets/thumbnail-placeholder.svg`) or an
-  absolute `http(s)`/`data:image/` URL. Genre and description may be empty,
-  year may be null, and thumbnail always has a usable fallback.
-- **Current contents:** Doom, Dune 2, Goblins 3 with bundled SVG thumbnails.
+- **Storage:** generated, git-ignored `data/games.json` containing a `games`
+  array plus `data/thumbnails/` images (only `data/.gitkeep` is tracked).
+  Fields per game: `id`, `title`, `genre`, `year`, `description`, `thumbnail`.
+  `thumbnail` is a path relative to `games.json` (`thumbnails/<id>.<ext>` or
+  `../assets/thumbnail-placeholder.svg`) or an absolute
+  `http(s)`/`data:image/` URL. Genre and description may be empty, year may be
+  null, and thumbnail always has a usable fallback.
+- **Repository contents:** no game list or metadata; empty libraries render
+  the example games defined in the frontend.
 - **Source of truth:** the user's Playnite library, applied automatically by
   the extension + workflow, or manually by `scripts/sync_playnite.py`.
 
@@ -206,9 +211,10 @@ Browser
 
 ## Testing
 
-- `tests/test_app.py` starts a temporary static server and verifies the
-  library schema (independent of the current game titles), served local
-  thumbnails, page and static assets without authentication.
+- `tests/test_app.py` starts a temporary static server and verifies page and
+  static assets without authentication, the example-game frontend setup, that
+  library data is git-ignored/untracked, and (when a generated library is
+  present) the library schema and served local thumbnails.
 - `tests/test_sync_playnite.py` verifies Playnite sync behavior: add/update/
   remove, metadata normalization, thumbnail copying, remote thumbnails and
   placeholder fallback, stale thumbnail cleanup, duplicate slugs, atomic
@@ -235,3 +241,5 @@ Browser
 - [0013 — Playnite integration as a C# generic plugin](decisions/0013-playnite-csharp-generic-plugin.md)
 - [0014 — Incremental game card rendering for large libraries](decisions/0014-incremental-game-card-rendering.md)
 - [0015 — Refined dark design for mature gamers](decisions/0015-refined-dark-design-for-mature-gamers.md)
+- [0016 — Example games for an empty library](decisions/0016-example-games-for-empty-library.md)
+- [0017 — Keep game data out of the repository](decisions/0017-keep-game-data-out-of-repository.md)

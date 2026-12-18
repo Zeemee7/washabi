@@ -1,6 +1,7 @@
 import functools
 import http.server
 import json
+import subprocess
 import threading
 import unittest
 import urllib.parse
@@ -26,7 +27,9 @@ class LibraryTestCase(unittest.TestCase):
         cls.server.shutdown()
         cls.server.server_close()
 
-    def test_games_data_is_a_valid_library(self):
+    def test_games_data_is_a_valid_library_when_present(self):
+        if not (ROOT / "data" / "games.json").exists():
+            self.skipTest("No synchronized game library in the repository")
         games = self.load_games()
         self.assertIsInstance(games, list)
 
@@ -49,6 +52,8 @@ class LibraryTestCase(unittest.TestCase):
                 )
 
     def test_local_thumbnails_are_served(self):
+        if not (ROOT / "data" / "games.json").exists():
+            self.skipTest("No synchronized game library in the repository")
         for game in self.load_games():
             thumbnail = game["thumbnail"]
             if thumbnail.startswith(("http://", "https://", "data:image/")):
@@ -69,6 +74,28 @@ class LibraryTestCase(unittest.TestCase):
         self.assertIn("washabi", html)
         self.assertIn('id="game-search"', html)
         self.assertIn('id="scroll-sentinel"', html)
+        self.assertIn('id="example-notice"', html)
+
+    def test_empty_library_shows_example_games_in_frontend(self):
+        script = (ROOT / "app.js").read_text(encoding="utf-8")
+        for title in ("Doom", "Dune 2", "Goblins 3"):
+            self.assertIn(f'title: "{title}"', script)
+        self.assertIn('badge.textContent = "Example"', script)
+
+    def test_library_data_is_not_part_of_repository(self):
+        ignore = (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
+        self.assertIn("data/games.json", ignore)
+        self.assertIn("data/thumbnails/", ignore)
+        if (ROOT / ".git").exists():
+            tracked = subprocess.run(
+                ["git", "ls-files", "data"],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                check=True,
+            ).stdout.splitlines()
+            self.assertNotIn("data/games.json", tracked)
+            self.assertFalse(any(line.startswith("data/thumbnails/") for line in tracked))
 
     def test_static_assets_are_served(self):
         for path in (

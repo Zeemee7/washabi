@@ -14,6 +14,10 @@
   - Description
   - Thumbnail
 - The game library is accessible from the internet, as part of [simon-erhardt.de](https://github.com/Zeemee7/simon-erhardt.de). It uses the subdomain `games.simon-erhardt.de`. The integration into and the deployment to `simon-erhardt.de` is not part of this project.
+- If the game library is empty, it shows the following games as examples. They are marked as such and are not displayed as soon as the library has real games from the user.
+  - "Doom"
+  - "Dune 2"
+  - "Goblins 3"
 
 ## Playnite integration
 - The user's game library present in [Playnite](github.com/JosefNemec/Playnite) is synchronized with the washabi game library:
@@ -34,4 +38,4 @@
 - Adhere to the guidelines of conventional commits, but use sentence case for the subject. Example: `feat: Add button`.
 - The repository is hosted on GitHub.
 - All dependencies (Docker, package manager, dependencies etc.) of the project are kept up-to-date with a cool-down phase of 4 days.
-- 
+- The list of games and their metadata are not part of the repository.

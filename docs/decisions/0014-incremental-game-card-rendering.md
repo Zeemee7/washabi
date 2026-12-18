@@ -44,3 +44,7 @@ viewport. Search input rendering is debounced by 100ms, thumbnails remain
 and "No matches" state update from the filtered in-memory list immediately.
 Revisit true virtualization only if the library grows far beyond the current
 5000-game target.
+
+> **Update:** When the library is empty, three marked example games are shown
+> and filtered like real games; see
+> [0016 — Example games for an empty library](0016-example-games-for-empty-library.md).

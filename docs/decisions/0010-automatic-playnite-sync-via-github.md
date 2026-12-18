@@ -56,3 +56,8 @@ existing offline export/CLI remain available for fallback.
 > commit sync, and menu actions are preserved. Configuration and logs live in
 > the plugin user data directory, with a legacy fallback next to the DLL. See
 > [0013 — Playnite integration as a C# generic plugin](0013-playnite-csharp-generic-plugin.md).
+
+> **Update:** The Actions workflow still syncs the import bundle and builds
+> the Docker image, but no longer commits `data/games.json` or
+> `data/thumbnails/`; it only commits removal of `import/`. See
+> [0017 — Keep game data out of the repository](0017-keep-game-data-out-of-repository.md).

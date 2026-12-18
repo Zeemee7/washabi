@@ -6,7 +6,9 @@ browser. It is designed for mature gamers with a serious interest in gaming and
 a large library: a calm, refined dark interface puts cover art and titles first,
 and fuzzy title search filters up to thousands of games as you type.
 
-Each game has a title, description, and thumbnail. The library is synchronized
+Each game has a title, description, and thumbnail. No game list or metadata
+is stored in the repository; until the library is synchronized, the page shows
+three marked example games (Doom, Dune 2, Goblins 3). The library is synchronized
 automatically from the user's [Playnite](https://github.com/JosefNemec/Playnite)
 library through a small C# Playnite plugin that commits to GitHub, where GitHub
 Actions updates the data and publishes the site's Docker image.
@@ -36,4 +38,6 @@ authentication: it is built for a single user and read-only data.
   - [Playnite integration as a C# generic plugin](docs/decisions/0013-playnite-csharp-generic-plugin.md)
   - [Incremental game card rendering for large libraries](docs/decisions/0014-incremental-game-card-rendering.md)
   - [Refined dark design for mature gamers](docs/decisions/0015-refined-dark-design-for-mature-gamers.md)
+  - [Example games for an empty library](docs/decisions/0016-example-games-for-empty-library.md)
+  - [Keep game data out of the repository](docs/decisions/0017-keep-game-data-out-of-repository.md)
 - [Requirements](requirements.md)

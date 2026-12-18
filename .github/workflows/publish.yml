@@ -53,9 +53,9 @@ jobs:
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
+          git add -A -- import
           if ! git diff --cached --quiet; then
-            git commit -m "feat: Sync game library from Playnite"
+            git commit -m "chore: Remove Playnite import bundle"
             git push origin "HEAD:${{ github.ref_name }}"
           fi
 

@@ -58,3 +58,7 @@ authoritative source for a full replacement of `data/games.json`:
 > **Update:** The sync is now triggered automatically by Playnite and GitHub
 > Actions ([0010](0010-automatic-playnite-sync-via-github.md)), and the schema
 > additionally includes `thumbnail` ([0009](0009-thumbnails-as-static-files.md)).
+
+> **Update:** The generated library file and thumbnails are no longer
+> committed to the repository; see
+> [0017 — Keep game data out of the repository](0017-keep-game-data-out-of-repository.md).

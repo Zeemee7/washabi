@@ -9,7 +9,9 @@ static web server, for example Python's built-in server:
 python3 -m http.server 8000
 ```
 
-Then open <http://localhost:8000>.
+Then open <http://localhost:8000>. The repository contains no game data, so
+the page shows the marked example games until you synchronize a Playnite
+export locally (see below).
 
 ## Tests
 
@@ -55,9 +57,11 @@ Framework 4.6.2 with `PlayniteSDK`). To install or update it:
 4. Restart Playnite. On every `OnLibraryUpdated` event (after libraries and
    metadata providers finish updating), the plugin commits `import/` to GitHub
    in the background. The `Sync and Publish` workflow builds the plugin, runs
-   `scripts/sync_playnite.py`, commits `data/games.json` and
-   `data/thumbnails/`, removes `import/`, runs the tests, and publishes the
-   Docker image. No user interaction is required. Failures are logged to
+   `scripts/sync_playnite.py`, removes `import/` and commits only that
+   removal, runs the tests, and publishes the Docker image with the generated
+   `data/games.json` and `data/thumbnails/` inside it (those generated files
+   are git-ignored and not part of the repository). No user interaction is
+   required. Failures are logged to
    `sync.log` in the plugin's user data directory.
 
 The Extensions menu also offers **Sync library to washabi** (manual push) and

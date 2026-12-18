@@ -3,14 +3,40 @@ const status = document.getElementById("status");
 const count = document.getElementById("game-count");
 const search = document.getElementById("game-search");
 const sentinel = document.getElementById("scroll-sentinel");
+const exampleNotice = document.getElementById("example-notice");
 
 const PLACEHOLDER_THUMBNAIL = "../assets/thumbnail-placeholder.svg";
 const GAMES_URL = "data/games.json";
 const BATCH_SIZE = 60;
 const SEARCH_DEBOUNCE_MS = 100;
 
+const EXAMPLE_GAMES = [
+  {
+    title: "Doom",
+    genre: "First-person shooter",
+    year: 1993,
+    description:
+      "The classic fast-paced demon-slaying shooter that defined the genre.",
+  },
+  {
+    title: "Dune 2",
+    genre: "Real-time strategy",
+    year: 1992,
+    description:
+      "The seminal real-time strategy game of desert warfare and spice harvesting.",
+  },
+  {
+    title: "Goblins 3",
+    genre: "Point-and-click adventure",
+    year: 1993,
+    description:
+      "A humorous puzzle adventure following the goblin Blount on his quest.",
+  },
+];
+
 let games = [];
 let visibleGames = [];
+let showingExamples = false;
 let renderedCount = 0;
 let observer = null;
 let searchTimer = null;
@@ -71,6 +97,13 @@ function createGameCard(game) {
   const body = document.createElement("div");
   body.className = "game-card-body";
 
+  if (game.example) {
+    const badge = document.createElement("span");
+    badge.className = "game-badge";
+    badge.textContent = "Example";
+    body.append(badge);
+  }
+
   const title = document.createElement("h3");
   title.textContent = game.title;
   body.append(title);
@@ -102,6 +135,12 @@ function formatAmount(amount) {
 
 function pluralizeGames(amount) {
   return `${formatAmount(amount)} ${amount === 1 ? "game" : "games"}`;
+}
+
+function describeGames(amount) {
+  return showingExamples
+    ? `${formatAmount(amount)} example ${amount === 1 ? "game" : "games"}`
+    : pluralizeGames(amount);
 }
 
 function stopObserving() {
@@ -166,10 +205,12 @@ function render() {
   stopObserving();
   list.replaceChildren();
 
+  exampleNotice.hidden = !showingExamples;
+
   if (isFiltered) {
-    count.textContent = `${visibleGames.length} of ${pluralizeGames(games.length)}`;
+    count.textContent = `${visibleGames.length} of ${describeGames(games.length)}`;
   } else {
-    count.textContent = pluralizeGames(games.length);
+    count.textContent = describeGames(games.length);
   }
 
   if (visibleGames.length === 0) {
@@ -184,17 +225,38 @@ function render() {
   startObserving();
 }
 
+function setLibrary(loadedGames) {
+  showingExamples = loadedGames.length === 0;
+  if (showingExamples) {
+    games = EXAMPLE_GAMES.map((game) => ({
+      ...game,
+      thumbnail: PLACEHOLDER_THUMBNAIL,
+      example: true,
+    }));
+  } else {
+    games = loadedGames;
+  }
+
+  render();
+  list.setAttribute("aria-busy", "false");
+}
+
 async function loadLibrary() {
   try {
     const response = await fetch(GAMES_URL);
+    if (response.status === 404) {
+      setLibrary([]);
+      return;
+    }
     if (!response.ok) {
       throw new Error(`HTTP ${response.status}`);
     }
     libraryUrl = response.url || libraryUrl;
-    ({ games } = await response.json());
-
-    render();
-    list.setAttribute("aria-busy", "false");
+    const data = await response.json();
+    if (!data || !Array.isArray(data.games)) {
+      throw new Error("Invalid game library");
+    }
+    setLibrary(data.games);
   } catch (error) {
     list.setAttribute("aria-busy", "false");
     status.textContent = "Could not load the game library. Check your connection and reload.";
