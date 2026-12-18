@@ -16,7 +16,7 @@
   - Title
   - Description
   - Thumbnail
-- The game library is accessible from the internet, as part of [simon-erhardt.de](https://github.com/Zeemee7/simon-erhardt.de). It uses the subdomain `games.simon-erhardt.de`.
+- The game library is accessible from the internet, as part of [simon-erhardt.de](https://github.com/Zeemee7/simon-erhardt.de). It uses the subdomain `games.simon-erhardt.de`. The integration into and the deployment to `simon-erhardt.de` is not part of this project.
 
 ## Playnite integration
 - The user's game library present in [Playnite](github.com/JosefNemec/Playnite) is synchronized with the washabi game library:
@@ -25,6 +25,9 @@
   - Washabi's required game metadata is taken from the game dataset in Playnite.
 - The synchronization takes place automatically without any user interaction, when the user opens Playnite, after Playnite has updated all libraries and is done fetching metadata from its providers.
 
+## Deployment
+- If the project consists of a server part, it is deployed as a Docker image to GitHub.
+
 ## Security
 - There is one single user.
 - The user can view their game library without authentication.
@@ -32,4 +35,5 @@
 ## Repository
 - Adhere to the guidelines of conventional commits, but use sentence case for the subject. Example: `feat: Add button`.
 - The repository is hosted on GitHub.
-- All dependencies of the project are kept up-to-date by Dependabot.
+- All dependencies (Docker, package manager, dependencies etc.) of the project are kept up-to-date with a cool-down phase of 4 days.
+- 

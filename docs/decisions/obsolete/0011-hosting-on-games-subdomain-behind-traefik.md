@@ -1,3 +1,11 @@
+> **Obsolete:** Superseded by
+> [0012 — Publish a Docker image to GitHub Container Registry](../0012-publish-docker-image-to-github.md).
+> The requirements now state that integration into and deployment to
+> `simon-erhardt.de` are not part of this project, and that any server part is
+> deployed as a Docker image to GitHub. Publishing the nginx image to GHCR and
+> leaving hosting integration to `simon-erhardt.de` replaces the SSH/rsync
+> deployment and server-side compose file described below.
+
 # 0011 — Hosting on games.simon-erhardt.de behind the existing Traefik
 
 ## Context

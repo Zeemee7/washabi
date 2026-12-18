@@ -10,11 +10,13 @@ The library is synchronized automatically from the user's
 [Playnite](https://github.com/JosefNemec/Playnite) library: when Playnite
 starts and finishes updating its libraries and metadata, the extension sends
 the current library (including cover thumbnails) to GitHub, where GitHub
-Actions runs the sync, commits the updated data, and deploys the site.
+Actions runs the sync, commits the updated data, and publishes the site's
+Docker image.
 
 The app is publicly available at <https://games.simon-erhardt.de> as part of
-the `simon-erhardt.de` server, served by nginx behind the existing Traefik.
-There is no authentication: it is built for a single user and read-only data.
+the `simon-erhardt.de` server; integrating and deploying it there is handled
+outside this repository, which provides the Docker image. There is no
+authentication: it is built for a single user and read-only data.
 
 ## Running locally
 
@@ -48,10 +50,10 @@ Then open <http://localhost:8000>.
    `config.json` and `sync.log` are git-ignored.
 3. Restart Playnite. On every `OnLibraryUpdated` event (after libraries and
    metadata providers finish updating), the extension commits `import/` to
-   GitHub. The `Sync and Deploy` workflow runs `scripts/sync_playnite.py`,
+   GitHub. The `Sync and Publish` workflow runs `scripts/sync_playnite.py`,
    commits `data/games.json` and `data/thumbnails/`, removes `import/`, runs
-   the tests, and deploys the site. No user interaction is required. Failures
-   are logged to `sync.log` in the extension folder.
+   the tests, and publishes the Docker image. No user interaction is required.
+   Failures are logged to `sync.log` in the extension folder.
 
 The Extensions menu also offers **Sync library to washabi** (manual push) and
 **Export library for washabi** (writes a JSON file plus `thumbnails/` for the
@@ -76,19 +78,22 @@ Invalid exports are rejected without touching the existing library.
 
 ## Deployment
 
-The site is deployed by `.github/workflows/deploy.yml` on every push to `main`
-(and via manual dispatch) to the existing `simon-erhardt.de` server:
+The project ships a `Dockerfile` that serves the static site with
+`nginx:1.31.8-alpine` on port 80. On every push to `main` (and via manual
+dispatch), `.github/workflows/publish.yml` syncs a Playnite import if present,
+runs the tests, and publishes the image to GitHub Container Registry as
+`ghcr.io/zeemee7/washabi` with the tags `latest` and the commit SHA. It uses
+the built-in `GITHUB_TOKEN` (`packages: write`); no deployment secrets are
+required.
 
-- `deploy/docker-compose.yml` runs `nginx:alpine` serving the static files
-  bind-mounted from `/opt/simon-erhardt.de/data/washabi/site`, joins the
-  existing `apps_default` Docker network, and gets its TLS certificate and
-  `games.simon-erhardt.de` route from the server's Traefik.
-- Prerequisites: a DNS record for `games.simon-erhardt.de` pointing to the
-  server, the `DEPLOY_USER_PRIVATE_KEY` GitHub Actions secret (deploy user with
-  Docker access), and optionally `DEPLOY_HOST` (default
-  `games.simon-erhardt.de`) and `DEPLOY_USER` (default `github-actions`)
-  repository variables. If the server's compose network has a different name,
-  adjust `deploy/docker-compose.yml`.
+Integration into and deployment to the `simon-erhardt.de` server (serving the
+image at `games.simon-erhardt.de`, including DNS, TLS, and Traefik routing) are
+not part of this project. For local testing:
+
+```sh
+docker build -t washabi .
+docker run --rm -p 8080:80 washabi
+```
 
 ## Tests
 
@@ -99,7 +104,8 @@ python3 -m unittest discover -s tests
 ## Documentation
 
 - [Architecture](docs/architecture.md)
-- Hosted on GitHub; dependencies are kept up-to-date by Dependabot
+- Hosted on GitHub; all dependencies (GitHub Actions, pip, and Docker) are
+  kept up-to-date by Dependabot with a 4-day cool-down
   (`.github/dependabot.yml`).
 - [Decisions](docs/decisions/)
   - [Static web app without a framework](docs/decisions/0001-static-web-app-without-framework.md)
@@ -112,5 +118,6 @@ python3 -m unittest discover -s tests
   - [Playnite metadata mapping and full-replacement sync](docs/decisions/0008-playnite-metadata-mapping.md)
   - [Thumbnails as static files with placeholder fallback](docs/decisions/0009-thumbnails-as-static-files.md)
   - [Automatic Playnite sync via GitHub commits](docs/decisions/0010-automatic-playnite-sync-via-github.md)
-  - [Hosting on games.simon-erhardt.de behind existing Traefik](docs/decisions/0011-hosting-on-games-subdomain-behind-traefik.md)
+  - [Hosting on games.simon-erhardt.de behind existing Traefik (obsolete)](docs/decisions/obsolete/0011-hosting-on-games-subdomain-behind-traefik.md)
+  - [Publish a Docker image to GitHub Container Registry](docs/decisions/0012-publish-docker-image-to-github.md)
 - [Requirements](requirements.md)

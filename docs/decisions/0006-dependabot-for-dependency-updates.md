@@ -2,33 +2,37 @@
 
 ## Context
 
-The requirements now state that the repository is hosted on GitHub and that
-all dependencies of the project are kept up-to-date by Dependabot. The project
-currently has no third-party runtime dependencies: the frontend is plain
-HTML/CSS/JavaScript and the tests use only Python's standard library.
+The requirements state that the repository is hosted on GitHub and that all
+dependencies (Docker images, package managers, dependencies, and so on) are
+kept up-to-date by Dependabot with a cool-down phase of 4 days. The project has
+no third-party runtime dependencies: the frontend is plain HTML/CSS/JavaScript
+and the tests use only Python's standard library. It does, however, have
+GitHub Actions workflows, a Python test suite, and a Dockerfile whose base
+image is a dependency.
 
 ## Options
 
 - **No configuration until dependencies exist**
   - Pros: nothing to maintain while the project is dependency-free.
-  - Cons: does not satisfy the requirement explicitly; new manifests or
-    workflows would stay unmanaged until someone remembers to configure
-    Dependabot later.
+  - Cons: does not satisfy the requirement explicitly; workflows, tests, and
+    Docker base images would stay unmanaged until someone remembers to
+    configure Dependabot later.
 - **GitHub Actions workflow with a third-party update bot**
   - Pros: flexible scheduling and custom grouping.
   - Cons: extra workflow and third-party action to trust; duplicates a
-    GitHub-native feature.
+    GitHub-native feature and would need custom cool-down logic.
 - **GitHub-native Dependabot configuration (`.github/dependabot.yml`)**
-  - Pros: built into GitHub, no extra code or secrets, keeps manifests and
-    GitHub Actions up-to-date automatically, and can be extended as the
-    project gains ecosystems.
-  - Cons: only covers ecosystems that have manifests/workflows; currently
-    there is nothing for it to update.
+  - Pros: built into GitHub, no extra code or secrets, keeps workflows,
+    Python dependencies, and Docker base images up-to-date automatically, and
+    supports a per-ecosystem cool-down natively.
+  - Cons: only covers ecosystems that have manifests/workflows; pull requests
+    must still be reviewed and merged.
 
 ## Decision
 
-Add `.github/dependabot.yml` (version 2) configured for the `github-actions`
-and `pip` ecosystems at the repository root with a weekly schedule. These
-cover GitHub Actions workflows and any Python dependencies added alongside the
-existing Python test suite. Additional ecosystems (for example `npm`) should
-be added if the project introduces the corresponding manifests.
+Configure `.github/dependabot.yml` (version 2) for the `github-actions`,
+`pip`, and `docker` ecosystems at the repository root with a weekly schedule.
+Each ecosystem declares `cooldown.default-days: 4` so new releases are only
+offered after the required 4-day cool-down phase. Additional ecosystems (for
+example `npm`) should be added if the project introduces the corresponding
+manifests.

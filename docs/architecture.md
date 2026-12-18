@@ -3,12 +3,13 @@
 ## Overview
 
 washabi is a static single-page web application that presents one user's game
-library in the browser at <https://games.simon-erhardt.de>. There is no backend
-application logic, database, or authentication. The library data and thumbnail
-images live in the repository (`data/games.json`, `data/thumbnails/`) and are
-synchronized automatically from the user's Playnite library through GitHub and
-GitHub Actions. The static site is served by an nginx container behind the
-existing Traefik instance of the `simon-erhardt.de` server.
+library in the browser. There is no backend application logic, database, or
+authentication. The library data and thumbnail images live in the repository
+(`data/games.json`, `data/thumbnails/`) and are synchronized automatically
+from the user's Playnite library through GitHub and GitHub Actions. The site
+is packaged as an nginx Docker image and published to GitHub Container
+Registry (GHCR); integration into and deployment to `simon-erhardt.de`
+(serving it at <https://games.simon-erhardt.de>) are outside this project.
 
 ## Actors
 
@@ -20,9 +21,12 @@ existing Traefik instance of the `simon-erhardt.de` server.
 - **Playnite** — desktop game library manager and authoritative source of game
   metadata (name, description, genres, release date, cover art).
 - **GitHub / GitHub Actions** — repository host, CI (tests), sync runner, and
-  deployment orchestrator.
-- **simon-erhardt.de server** — Hetzner VPS running the existing Traefik proxy
-  (`apps_default` Docker network); hosts the washabi nginx container.
+  Docker image publisher.
+- **GitHub Container Registry (GHCR)** — stores the published washabi Docker
+  images (`ghcr.io/zeemee7/washabi`).
+- **External `simon-erhardt.de` integration** — consumes the published Docker
+  image and serves it at `games.simon-erhardt.de`; owned outside this
+  repository.
 
 ## Systems and components
 
@@ -34,21 +38,26 @@ Playnite (Windows desktop)
         └── commits bundle under import/ to GitHub via Git Data API (PAT in local config.json)
               │
               ▼
-GitHub repository (washabi) + GitHub Actions (.github/workflows/deploy.yml)
-  ├── on push to main:
+GitHub repository (washabi) + GitHub Actions (.github/workflows/publish.yml)
+  ├── on push to main / manual dispatch:
   │     ├── if import/playnite-export.json exists:
   │     │     ├── scripts/sync_playnite.py import/playnite-export.json
   │     │     │     └── maps metadata, atomically writes data/games.json + data/thumbnails/
   │     │     ├── removes import/, runs Python unittest suite
   │     │     └── commits "feat: Sync game library from Playnite" and pushes
-  │     ├── runs tests
-  │     └── deploys over SSH/rsync to /opt/simon-erhardt.de/data/washabi/
-  └── deploy/docker-compose.yml
-        └── nginx:alpine container bind-mounts ./site, joins apps_default, Traefik labels
+  │     ├── runs tests (when no import)
+  │     └── builds Dockerfile and publishes image to GHCR
+  │           ghcr.io/zeemee7/washabi:{latest,<commit-sha>}
+  └── Dockerfile
+        └── nginx:1.31.8-alpine image serving static files on port 80
               │
               ▼
-Traefik (existing simon-erhardt.de server)
-  └── Host(`games.simon-erhardt.de`) → washabi:80, TLS via http-resolver
+GitHub Container Registry (ghcr.io)
+  └── published image
+              │
+              ▼
+External simon-erhardt.de deployment (outside this project)
+  └── pulls image, routes https://games.simon-erhardt.de (DNS/TLS/Traefik)
 
 Browser
   └── static site (index.html, styles.css, app.js, assets/, data/)
@@ -100,11 +109,11 @@ Browser
   token is a fine-grained PAT with `contents: write`. Failures are appended to
   `playnite/sync.log` and never block Playnite with dialogs.
 - **GitHub Actions sync:** a push containing `import/playnite-export.json`
-  triggers `.github/workflows/deploy.yml`. The workflow runs
+  triggers `.github/workflows/publish.yml`. The workflow runs
   `python3 scripts/sync_playnite.py import/playnite-export.json`, removes
   `import/`, runs the test suite, commits the updated `data/games.json` and
-  `data/thumbnails/` with the workflow token, pushes, and deploys the updated
-  working tree.
+  `data/thumbnails/` with the workflow token, pushes, and publishes the
+  updated working tree as a Docker image.
 - **Sync CLI:** `scripts/sync_playnite.py` (Python standard library only) is
   still usable manually with any Playnite JSON export:
   `python3 scripts/sync_playnite.py playnite.json`. It accepts
@@ -143,23 +152,25 @@ Browser
 
 ### Hosting and repository automation
 
-- **Public URL:** <https://games.simon-erhardt.de>, routed by the existing
-  Traefik on the `simon-erhardt.de` server using `deploy/docker-compose.yml`.
-  The nginx container serves the bind-mounted static directory
-  `/opt/simon-erhardt.de/data/washabi/site` on the external `apps_default`
-  network with TLS via the existing `http-resolver`.
-- **Deployment:** `.github/workflows/deploy.yml` runs on every push to `main`
-  and via `workflow_dispatch`: syncs Playnite import if present, runs tests,
-  rsyncs `index.html`, `styles.css`, `app.js`, `assets/`, `data/` and the
-  compose file to the server over SSH, then runs `docker compose up -d --pull
-  always --force-recreate` in `/opt/simon-erhardt.de/data/washabi`. Requires
-  repository secret `DEPLOY_USER_PRIVATE_KEY` (and DNS for
-  `games.simon-erhardt.de` pointing at the server; optional vars
-  `DEPLOY_HOST`, `DEPLOY_USER`).
+- **Public URL:** <https://games.simon-erhardt.de>. The integration into and
+  deployment to `simon-erhardt.de` (including DNS, TLS, and reverse proxy
+  configuration) are outside this project; it consumes the published image.
+- **Container image:** `Dockerfile` builds an `nginx:1.31.8-alpine` image that
+  serves the static site on port 80 from `/usr/share/nginx/html` (`index.html`,
+  `styles.css`, `app.js`, `assets/`, `data/`). `.dockerignore` keeps unrelated
+  repository files out of the build context.
+- **Image publishing:** `.github/workflows/publish.yml` runs on every push to
+  `main` and via `workflow_dispatch`: syncs a Playnite import if present, runs
+  tests, then builds the image and pushes it to GitHub Container Registry as
+  `ghcr.io/zeemee7/washabi` tagged `latest` and with the commit SHA. It uses
+  the workflow `GITHUB_TOKEN` with `contents: write` and `packages: write`
+  permissions; no deployment secrets are needed.
 - **Local development:** any static file server works, e.g.
-  `python3 -m http.server 8000`.
-- **Dependabot:** `.github/dependabot.yml` covers `github-actions` and `pip`
-  weekly. No third-party runtime dependencies exist for the frontend.
+  `python3 -m http.server 8000`. The container can be built and run locally
+  with `docker build -t washabi .` and `docker run --rm -p 8080:80 washabi`.
+- **Dependabot:** `.github/dependabot.yml` covers `github-actions`, `pip`, and
+  `docker` weekly, each with a 4-day cool-down (`cooldown.default-days: 4`). No
+  third-party runtime dependencies exist for the frontend.
 
 ## Security
 
@@ -168,9 +179,10 @@ Browser
   readable over the internet.
 - The Playnite GitHub PAT is stored only in local `playnite/config.json`
   (git-ignored) and needs only `contents: write` on the washabi repository.
-- Deploy SSH key is stored as a GitHub Actions secret. The server deploy user
-  owns only the app directories and Docker access needed to recreate the
-  container.
+- The image publishing workflow uses the ephemeral `GITHUB_TOKEN` with
+  `contents: write` and `packages: write` permissions; no long-lived deploy SSH
+  key or server credential is stored in the repository. Access control for
+  pulling the published image is configurable on the GHCR package.
 - The sync CLI validates input, converts untrusted HTML descriptions to plain
   text for `textContent` rendering, restricts copied thumbnail file suffixes,
   derives thumbnail destination names from generated slugs (no path traversal),
@@ -200,4 +212,5 @@ Browser
 - [0008 — Playnite metadata mapping and full-replacement sync](decisions/0008-playnite-metadata-mapping.md)
 - [0009 — Thumbnails as static files with placeholder fallback](decisions/0009-thumbnails-as-static-files.md)
 - [0010 — Automatic Playnite sync via GitHub commits](decisions/0010-automatic-playnite-sync-via-github.md)
-- [0011 — Hosting on games.simon-erhardt.de behind existing Traefik](decisions/0011-hosting-on-games-subdomain-behind-traefik.md)
+- [0011 — Hosting on games.simon-erhardt.de behind existing Traefik (obsolete)](decisions/obsolete/0011-hosting-on-games-subdomain-behind-traefik.md)
+- [0012 — Publish a Docker image to GitHub Container Registry](decisions/0012-publish-docker-image-to-github.md)

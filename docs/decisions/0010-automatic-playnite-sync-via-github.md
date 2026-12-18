@@ -6,7 +6,8 @@ The requirements now demand that synchronization happens automatically without
 user interaction when the user opens Playnite, after all libraries have been
 updated and metadata providers are done. The previous workflow required the
 user to export a JSON file from Playnite and run the Python sync CLI manually.
-The web app is static, versioned on GitHub, and deployed by GitHub Actions.
+The web app is static, versioned on GitHub, and its Docker image is published
+by GitHub Actions.
 
 ## Options
 
@@ -39,7 +40,8 @@ then commits the bundle under `import/` in one atomic commit using the GitHub
 Git Data API. A push to `import/**` triggers the repository's GitHub Actions
 workflow, which runs `scripts/sync_playnite.py` (keeping all metadata mapping
 and validation in one place), commits `data/games.json` and
-`data/thumbnails/`, removes `import/`, runs the tests, and deploys the site.
+`data/thumbnails/`, removes `import/`, runs the tests, and publishes the site's
+Docker image to GitHub Container Registry.
 
 Configuration lives in `playnite/config.json` next to the extension module
 (git-ignored): a fine-grained PAT with `contents: write` for the repository,
