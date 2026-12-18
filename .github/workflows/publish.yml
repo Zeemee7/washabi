@@ -35,6 +35,14 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Build Playnite plugin
+        run: dotnet build playnite/Washabi.Playnite.csproj --configuration Release
+
       - name: Synchronize Playnite import
         if: hashFiles('import/playnite-export.json') != ''
         run: |

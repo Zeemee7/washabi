@@ -1,6 +1,6 @@
 Id: washabi-exporter
-Name: washabi Library Exporter
+Name: washabi Library Sync
 Author: washabi
-Version: 2.0
-Module: ExportWashabi.psm1
-Type: Script
+Version: 3.0
+Module: Washabi.Playnite.dll
+Type: GenericPlugin

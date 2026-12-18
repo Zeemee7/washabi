@@ -28,3 +28,8 @@ modules). It is served by any static web server (Python's `http.server` is
 documented for local use). This is the simplest solution that fully satisfies
 the requirements and keeps the door open to adding a backend later if the
 library becomes dynamic or multi-user.
+
+
+> **Update:** The library can now contain up to 5000 games; the static
+> architecture stays unchanged and rendering is incremental (see
+> [0014 — Incremental game card rendering](0014-incremental-game-card-rendering.md)).

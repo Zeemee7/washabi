@@ -1,5 +1,7 @@
 __pycache__/
 *.pyc
+playnite/bin/
+playnite/obj/
 playnite/config.json
 playnite/sync.log
 import/

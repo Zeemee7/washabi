@@ -32,10 +32,10 @@ Registry (GHCR); integration into and deployment to `simon-erhardt.de`
 
 ```
 Playnite (Windows desktop)
-  └── playnite/ExportWashabi.psm1 + extension.yaml
-        ├── listens to OnLibraryUpdated (after Playnite library/metadata update)
+  └── playnite/ C# GenericPlugin (Washabi.Playnite.dll + extension.yaml)
+        ├── overrides OnLibraryUpdated (after Playnite library/metadata update)
         ├── builds export bundle: playnite-export.json + copied covers
-        └── commits bundle under import/ to GitHub via Git Data API (PAT in local config.json)
+        └── commits bundle under import/ to GitHub via Git Data API (PAT in plugin config.json)
               │
               ▼
 GitHub repository (washabi) + GitHub Actions (.github/workflows/publish.yml)
@@ -71,18 +71,21 @@ Browser
 
 - **Technology:** HTML5, CSS3, vanilla JavaScript (native ES modules, no build
   step, no runtime dependencies).
-- **Rendering:** `app.js` fetches `data/games.json` on load and renders one
-  card per game into a responsive CSS grid. Each card shows a 3:4 poster
-  thumbnail (`loading="lazy"`, `decoding="async"`, empty `alt` because the
-  title follows in the same card), title, optional genre/year, and
-  description. Thumbnail paths are resolved relative to the `games.json` URL;
-  missing images or load errors fall back to
+- **Rendering:** `app.js` fetches `data/games.json` on load and renders cards
+  into a responsive CSS grid in incremental batches of 60, triggered as an
+  `IntersectionObserver` sentinel approaches the viewport (with a fallback to
+  render all batches when unsupported). Offscreen cards use
+  `content-visibility: auto`. This keeps up to 5000 games smooth. Each card
+  shows a 3:4 poster thumbnail (`loading="lazy"`, `decoding="async"`, empty
+  `alt` because the title follows in the same card), title, optional
+  genre/year, and description. Thumbnail paths are resolved relative to the
+  `games.json` URL; missing images or load errors fall back to
   `assets/thumbnail-placeholder.svg`. A status message reports loading and
   fetch errors.
-- **Search:** a labeled search input filters the in-memory game list live by
-  title using case-insensitive subsequence (fuzzy) matching. The count shows
-  the number of visible games, and an empty-state message appears when no
-  titles match.
+- **Search:** a labeled search input filters the in-memory game list by title
+  using case-insensitive subsequence (fuzzy) matching, with rendering
+  debounced by 100ms. The count shows the number of visible games, and an
+  empty-state message appears when no titles match.
 - **Accessibility:** semantic landmarks (`header`, `main`, `footer`), `h1`–`h3`
   heading hierarchy, live status/count announcements, native focus support,
   meaningful image fallbacks, and `prefers-reduced-motion` handling.
@@ -93,21 +96,26 @@ Browser
 
 ### Playnite synchronization
 
-- **Playnite extension:** `playnite/` is a PowerShell script extension. It
-  adds two Extensions menu items ("Sync library to washabi", "Export library
-  for washabi") and, most importantly, exports a function named
-  `OnLibraryUpdated`, which Playnite calls automatically after all library
-  plugins finish updating and fetching metadata.
-- **Automatic flow:** `OnLibraryUpdated` builds an export bundle in a temp
-  directory: `playnite-export.json` with raw records (`Name`, `Description`,
-  `Genres`, `ReleaseDate`, `Thumbnail`) and `thumbnails/<PlayniteId>.<ext>`
-  copied from Playnite's `CoverImage` database files (remote `http(s)` /
-  `data:image/` cover URLs are passed through). It then creates one atomic
-  commit under `import/` using the GitHub Git Data API (blobs, tree, commit,
-  ref update). Configuration (`githubToken`, optional `repository`, `branch`)
-  is read from `playnite/config.json` in the installed extension folder; the
-  token is a fine-grained PAT with `contents: write`. Failures are appended to
-  `playnite/sync.log` and never block Playnite with dialogs.
+- **Playnite plugin:** `playnite/` is a C# `GenericPlugin` targeting .NET
+  Framework 4.6.2 (`Washabi.Playnite.csproj`, `PlayniteSDK` 6.20.0,
+  `extension.yaml` with `Type: GenericPlugin` and `Module:
+  Washabi.Playnite.dll`). It adds two Extensions menu items ("Sync library to
+  washabi", "Export library for washabi") and overrides `OnLibraryUpdated`,
+  which Playnite calls automatically after all library plugins finish updating
+  and fetching metadata.
+- **Automatic flow:** `OnLibraryUpdated` runs the sync in the background. The
+  plugin builds an export bundle in a temp directory: `playnite-export.json`
+  with raw records (`Name`, `Description`, `Genres`, `ReleaseDate`,
+  `Thumbnail`) and `thumbnails/<PlayniteId>.<ext>` copied from Playnite's
+  `CoverImage` database files (remote `http(s)` / `data:image/` cover URLs are
+  passed through). It then creates one commit under `import/` using the GitHub
+  Git Data API (blobs uploaded with bounded concurrency, tree, commit, ref
+  update). Configuration (`githubToken`, optional `repository`, `branch`) is
+  read from `config.json` in the plugin's user data directory
+  (`GetPluginUserDataPath()`), with a fallback next to the plugin DLL; the
+  token is a fine-grained PAT with `contents: write`. Failures are logged to
+  `sync.log` in the plugin user data directory and via Playnite's logger, and
+  never block Playnite with dialogs.
 - **GitHub Actions sync:** a push containing `import/playnite-export.json`
   triggers `.github/workflows/publish.yml`. The workflow runs
   `python3 scripts/sync_playnite.py import/playnite-export.json`, removes
@@ -160,25 +168,30 @@ Browser
   `styles.css`, `app.js`, `assets/`, `data/`). `.dockerignore` keeps unrelated
   repository files out of the build context.
 - **Image publishing:** `.github/workflows/publish.yml` runs on every push to
-  `main` and via `workflow_dispatch`: syncs a Playnite import if present, runs
-  tests, then builds the image and pushes it to GitHub Container Registry as
-  `ghcr.io/zeemee7/washabi` tagged `latest` and with the commit SHA. It uses
-  the workflow `GITHUB_TOKEN` with `contents: write` and `packages: write`
-  permissions; no deployment secrets are needed.
+  `main` and via `workflow_dispatch`: builds the Playnite plugin with the .NET
+  SDK, syncs a Playnite import if present, runs tests, then builds the image
+  and pushes it to GitHub Container Registry as `ghcr.io/zeemee7/washabi`
+  tagged `latest` and with the commit SHA. It uses the workflow `GITHUB_TOKEN`
+  with `contents: write` and `packages: write` permissions; no deployment
+  secrets are needed.
 - **Local development:** any static file server works, e.g.
   `python3 -m http.server 8000`. The container can be built and run locally
   with `docker build -t washabi .` and `docker run --rm -p 8080:80 washabi`.
-- **Dependabot:** `.github/dependabot.yml` covers `github-actions`, `pip`, and
-  `docker` weekly, each with a 4-day cool-down (`cooldown.default-days: 4`). No
-  third-party runtime dependencies exist for the frontend.
+  The Playnite plugin builds with `dotnet build playnite/Washabi.Playnite.csproj
+  --configuration Release`.
+- **Dependabot:** `.github/dependabot.yml` covers `github-actions`, `pip`,
+  `nuget` (`/playnite`), and `docker` weekly, each with a 4-day cool-down
+  (`cooldown.default-days: 4`). No third-party runtime dependencies exist for
+  the frontend.
 
 ## Security
 
 - Exactly one user; no authentication is implemented by design because the
   library is read-only and non-sensitive, and is now intentionally publicly
   readable over the internet.
-- The Playnite GitHub PAT is stored only in local `playnite/config.json`
-  (git-ignored) and needs only `contents: write` on the washabi repository.
+- The Playnite GitHub PAT is stored only in the local plugin `config.json`
+  (plugin user data directory, or legacy location next to the plugin DLL) and
+  needs only `contents: write` on the washabi repository.
 - The image publishing workflow uses the ephemeral `GITHUB_TOKEN` with
   `contents: write` and `packages: write` permissions; no long-lived deploy SSH
   key or server credential is stored in the repository. Access control for
@@ -192,13 +205,17 @@ Browser
 
 ## Testing
 
-- `tests/test_app.py` starts a temporary static server and verifies required
-  games, required metadata fields, served thumbnails/placeholder, page and
-  static assets without authentication.
+- `tests/test_app.py` starts a temporary static server and verifies the
+  library schema (independent of the current game titles), served local
+  thumbnails, page and static assets without authentication.
 - `tests/test_sync_playnite.py` verifies Playnite sync behavior: add/update/
   remove, metadata normalization, thumbnail copying, remote thumbnails and
   placeholder fallback, stale thumbnail cleanup, duplicate slugs, atomic
   failure on invalid input, and the CLI report.
+- `tests/test_plugin.py` verifies the Playnite manifest declares a
+  `GenericPlugin` DLL, no PowerShell script extension remains, the C# project
+  references `PlayniteSDK` and `OnLibraryUpdated`, and the example config has
+  the expected fields.
 
 ## Relationships to decisions
 
@@ -214,3 +231,5 @@ Browser
 - [0010 — Automatic Playnite sync via GitHub commits](decisions/0010-automatic-playnite-sync-via-github.md)
 - [0011 — Hosting on games.simon-erhardt.de behind existing Traefik (obsolete)](decisions/obsolete/0011-hosting-on-games-subdomain-behind-traefik.md)
 - [0012 — Publish a Docker image to GitHub Container Registry](decisions/0012-publish-docker-image-to-github.md)
+- [0013 — Playnite integration as a C# generic plugin](decisions/0013-playnite-csharp-generic-plugin.md)
+- [0014 — Incremental game card rendering for large libraries](decisions/0014-incremental-game-card-rendering.md)

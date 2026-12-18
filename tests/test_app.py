@@ -3,10 +3,11 @@ import http.server
 import json
 import threading
 import unittest
+import urllib.parse
+import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-EXPECTED_GAMES = ["Doom", "Dune 2", "Goblins 3"]
 
 
 class LibraryTestCase(unittest.TestCase):
@@ -25,20 +26,39 @@ class LibraryTestCase(unittest.TestCase):
         cls.server.shutdown()
         cls.server.server_close()
 
-    def test_games_data_contains_required_games(self):
-        with self.urlopen("/data/games.json") as response:
-            data = json.load(response)
-        titles = [game["title"] for game in data["games"]]
-        self.assertEqual(titles, EXPECTED_GAMES)
+    def test_games_data_is_a_valid_library(self):
+        games = self.load_games()
+        self.assertIsInstance(games, list)
 
-    def test_every_game_has_required_metadata(self):
-        with self.urlopen("/data/games.json") as response:
-            data = json.load(response)
-        for game in data["games"]:
-            for field in ("id", "title", "genre", "year", "description", "thumbnail"):
-                self.assertTrue(game.get(field), f"{game.get('title')} missing {field}")
-            thumbnail_path = "/data/" + game["thumbnail"]
-            with self.subTest(thumbnail=thumbnail_path), self.urlopen(thumbnail_path) as response:
+        ids = [game.get("id") for game in games]
+        self.assertTrue(all(isinstance(game_id, str) and game_id for game_id in ids))
+        self.assertEqual(len(ids), len(set(ids)))
+
+        titles = [game["title"] for game in games]
+        self.assertEqual(titles, sorted(titles, key=str.casefold))
+
+        for game in games:
+            with self.subTest(game=game.get("title")):
+                self.assertIsInstance(game.get("title"), str)
+                self.assertTrue(game["title"].strip())
+                for field in ("id", "genre", "description", "thumbnail"):
+                    self.assertIsInstance(game.get(field), str)
+                self.assertTrue(game["thumbnail"])
+                self.assertTrue(
+                    game.get("year") is None or isinstance(game.get("year"), int)
+                )
+
+    def test_local_thumbnails_are_served(self):
+        for game in self.load_games():
+            thumbnail = game["thumbnail"]
+            if thumbnail.startswith(("http://", "https://", "data:image/")):
+                continue
+            url = urllib.parse.urljoin(
+                self.base_url + "/data/games.json", thumbnail
+            )
+            if not url.startswith(self.base_url + "/"):
+                continue
+            with self.subTest(thumbnail=thumbnail), self.urlopen(url) as response:
                 self.assertEqual(response.status, 200)
                 self.assertTrue(response.read())
 
@@ -48,6 +68,7 @@ class LibraryTestCase(unittest.TestCase):
             self.assertEqual(response.status, 200)
         self.assertIn("washabi", html)
         self.assertIn('id="game-search"', html)
+        self.assertIn('id="scroll-sentinel"', html)
 
     def test_static_assets_are_served(self):
         for path in (
@@ -59,10 +80,12 @@ class LibraryTestCase(unittest.TestCase):
             with self.subTest(path=path), self.urlopen(path) as response:
                 self.assertEqual(response.status, 200)
 
-    def urlopen(self, path):
-        import urllib.request
+    def load_games(self):
+        with self.urlopen("/data/games.json") as response:
+            return json.load(response)["games"]
 
-        return urllib.request.urlopen(self.base_url + path)
+    def urlopen(self, path):
+        return urllib.request.urlopen(path if path.startswith("http") else self.base_url + path)
 
 
 if __name__ == "__main__":

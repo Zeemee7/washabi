@@ -8,10 +8,10 @@ filters the library as you type.
 
 The library is synchronized automatically from the user's
 [Playnite](https://github.com/JosefNemec/Playnite) library: when Playnite
-starts and finishes updating its libraries and metadata, the extension sends
-the current library (including cover thumbnails) to GitHub, where GitHub
-Actions runs the sync, commits the updated data, and publishes the site's
-Docker image.
+starts and finishes updating its libraries and metadata, a small C# Playnite
+plugin sends the current library (including cover thumbnails) to GitHub, where
+GitHub Actions runs the sync, commits the updated data, and publishes the
+site's Docker image.
 
 The app is publicly available at <https://games.simon-erhardt.de> as part of
 the `simon-erhardt.de` server; integrating and deploying it there is handled
@@ -29,14 +29,28 @@ python3 -m http.server 8000
 
 Then open <http://localhost:8000>.
 
-## Automatic Playnite synchronization
+## Playnite synchronization
 
-1. Copy the `playnite/` folder into Playnite's extensions directory:
+The `playnite/` folder is a C# `GenericPlugin` project (targeting .NET
+Framework 4.6.2 with `PlayniteSDK`). To install or update it:
+
+1. Build it with the .NET SDK:
+
+   ```sh
+   dotnet build playnite/Washabi.Playnite.csproj --configuration Release
+   ```
+
+2. Copy the contents of `playnite/bin/Release/net462/` (`extension.yaml`,
+   `Washabi.Playnite.dll`, and `Playnite.SDK.dll`) into Playnite's extensions
+   directory:
    - Portable Playnite: `<Playnite folder>/Extensions/washabi-exporter/`
    - Installed Playnite: `%AppData%\Playnite\Extensions\washabi-exporter/`
-2. Create `config.json` next to `ExportWashabi.psm1` (see
-   `playnite/config.example.json`) with a fine-grained GitHub PAT that has
-   `contents: write` access to the washabi repository:
+
+3. Create `config.json` in the plugin's user data directory — for installed
+   Playnite `%AppData%\Playnite\ExtensionsData\a6084ec8-32aa-44ea-b226-634e2058a5b6\config.json`
+   (portable: the Playnite data folder's `ExtensionsData\a6084ec8-32aa-44ea-b226-634e2058a5b6\`)
+   — with a fine-grained GitHub PAT that has `contents: write` access to the
+   washabi repository (see `playnite/config.example.json`):
 
    ```json
    {
@@ -46,14 +60,17 @@ Then open <http://localhost:8000>.
    }
    ```
 
-   `repository` and `branch` are optional and default to the values above.
-   `config.json` and `sync.log` are git-ignored.
-3. Restart Playnite. On every `OnLibraryUpdated` event (after libraries and
-   metadata providers finish updating), the extension commits `import/` to
-   GitHub. The `Sync and Publish` workflow runs `scripts/sync_playnite.py`,
-   commits `data/games.json` and `data/thumbnails/`, removes `import/`, runs
-   the tests, and publishes the Docker image. No user interaction is required.
-   Failures are logged to `sync.log` in the extension folder.
+   `repository` and `branch` are optional and default to the values above. A
+   `config.json` next to the plugin DLL is also accepted as a legacy fallback;
+   the user data directory is preferred because Playnite replaces extension
+   folders on updates.
+4. Restart Playnite. On every `OnLibraryUpdated` event (after libraries and
+   metadata providers finish updating), the plugin commits `import/` to GitHub
+   in the background. The `Sync and Publish` workflow builds the plugin, runs
+   `scripts/sync_playnite.py`, commits `data/games.json` and
+   `data/thumbnails/`, removes `import/`, runs the tests, and publishes the
+   Docker image. No user interaction is required. Failures are logged to
+   `sync.log` in the plugin's user data directory.
 
 The Extensions menu also offers **Sync library to washabi** (manual push) and
 **Export library for washabi** (writes a JSON file plus `thumbnails/` for the
@@ -80,11 +97,11 @@ Invalid exports are rejected without touching the existing library.
 
 The project ships a `Dockerfile` that serves the static site with
 `nginx:1.31.8-alpine` on port 80. On every push to `main` (and via manual
-dispatch), `.github/workflows/publish.yml` syncs a Playnite import if present,
-runs the tests, and publishes the image to GitHub Container Registry as
-`ghcr.io/zeemee7/washabi` with the tags `latest` and the commit SHA. It uses
-the built-in `GITHUB_TOKEN` (`packages: write`); no deployment secrets are
-required.
+dispatch), `.github/workflows/publish.yml` builds the Playnite plugin, syncs a
+Playnite import if present, runs the tests, and publishes the image to GitHub
+Container Registry as `ghcr.io/zeemee7/washabi` with the tags `latest` and the
+commit SHA. It uses the built-in `GITHUB_TOKEN` (`packages: write`); no
+deployment secrets are required.
 
 Integration into and deployment to the `simon-erhardt.de` server (serving the
 image at `games.simon-erhardt.de`, including DNS, TLS, and Traefik routing) are
@@ -104,8 +121,8 @@ python3 -m unittest discover -s tests
 ## Documentation
 
 - [Architecture](docs/architecture.md)
-- Hosted on GitHub; all dependencies (GitHub Actions, pip, and Docker) are
-  kept up-to-date by Dependabot with a 4-day cool-down
+- Hosted on GitHub; all dependencies (GitHub Actions, pip, NuGet, and Docker)
+  are kept up-to-date by Dependabot with a 4-day cool-down
   (`.github/dependabot.yml`).
 - [Decisions](docs/decisions/)
   - [Static web app without a framework](docs/decisions/0001-static-web-app-without-framework.md)
@@ -120,4 +137,6 @@ python3 -m unittest discover -s tests
   - [Automatic Playnite sync via GitHub commits](docs/decisions/0010-automatic-playnite-sync-via-github.md)
   - [Hosting on games.simon-erhardt.de behind existing Traefik (obsolete)](docs/decisions/obsolete/0011-hosting-on-games-subdomain-behind-traefik.md)
   - [Publish a Docker image to GitHub Container Registry](docs/decisions/0012-publish-docker-image-to-github.md)
+  - [Playnite integration as a C# generic plugin](docs/decisions/0013-playnite-csharp-generic-plugin.md)
+  - [Incremental game card rendering for large libraries](docs/decisions/0014-incremental-game-card-rendering.md)
 - [Requirements](requirements.md)

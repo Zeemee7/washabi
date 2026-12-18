@@ -2,11 +2,18 @@ const list = document.getElementById("game-list");
 const status = document.getElementById("status");
 const count = document.getElementById("game-count");
 const search = document.getElementById("game-search");
+const sentinel = document.getElementById("scroll-sentinel");
 
 const PLACEHOLDER_THUMBNAIL = "../assets/thumbnail-placeholder.svg";
 const GAMES_URL = "data/games.json";
+const BATCH_SIZE = 60;
+const SEARCH_DEBOUNCE_MS = 100;
 
 let games = [];
+let visibleGames = [];
+let renderedCount = 0;
+let observer = null;
+let searchTimer = null;
 let libraryUrl = new URL(GAMES_URL, document.baseURI).href;
 
 function normalize(text) {
@@ -93,12 +100,67 @@ function pluralizeGames(amount) {
   return `${amount} ${amount === 1 ? "game" : "games"}`;
 }
 
+function stopObserving() {
+  if (observer) {
+    observer.disconnect();
+    observer = null;
+  }
+}
+
+function appendNextBatch() {
+  if (renderedCount >= visibleGames.length) {
+    stopObserving();
+    return;
+  }
+
+  const end = Math.min(renderedCount + BATCH_SIZE, visibleGames.length);
+  const fragment = document.createDocumentFragment();
+  for (let index = renderedCount; index < end; index += 1) {
+    fragment.append(createGameCard(visibleGames[index]));
+  }
+  list.append(fragment);
+  renderedCount = end;
+
+  if (renderedCount >= visibleGames.length) {
+    stopObserving();
+  }
+}
+
+function startObserving() {
+  if (renderedCount >= visibleGames.length) {
+    return;
+  }
+
+  if (!("IntersectionObserver" in window)) {
+    while (renderedCount < visibleGames.length) {
+      appendNextBatch();
+    }
+    return;
+  }
+
+  observer = new IntersectionObserver(
+    (entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) {
+        return;
+      }
+      appendNextBatch();
+      if (renderedCount < visibleGames.length) {
+        observer.unobserve(sentinel);
+        observer.observe(sentinel);
+      }
+    },
+    { rootMargin: "800px 0px" }
+  );
+  observer.observe(sentinel);
+}
+
 function render() {
   const query = search.value;
-  const visibleGames = games.filter((game) => matchesQuery(game.title, query));
   const isFiltered = normalize(query) !== "";
-
-  list.replaceChildren(...visibleGames.map(createGameCard));
+  visibleGames = games.filter((game) => matchesQuery(game.title, query));
+  renderedCount = 0;
+  stopObserving();
+  list.replaceChildren();
 
   if (isFiltered) {
     count.textContent = `${visibleGames.length} of ${pluralizeGames(games.length)}`;
@@ -107,10 +169,15 @@ function render() {
   }
 
   if (visibleGames.length === 0) {
-    status.textContent = "No matches. Try fewer characters.";
-  } else {
-    status.textContent = "";
+    status.textContent = isFiltered
+      ? "No matches. Try fewer characters."
+      : "The stash is empty.";
+    return;
   }
+
+  status.textContent = "";
+  appendNextBatch();
+  startObserving();
 }
 
 async function loadLibrary() {
@@ -132,6 +199,9 @@ async function loadLibrary() {
   }
 }
 
-search.addEventListener("input", render);
+search.addEventListener("input", () => {
+  window.clearTimeout(searchTimer);
+  searchTimer = window.setTimeout(render, SEARCH_DEBOUNCE_MS);
+});
 
 loadLibrary();

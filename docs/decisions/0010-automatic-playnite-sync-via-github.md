@@ -49,3 +49,10 @@ plus optional `repository` and `branch` overrides. The token stays on the
 user's machine. Errors are written to `playnite/sync.log` instead of showing
 blocking dialogs; a manual "Sync library to washabi" menu item and the
 existing offline export/CLI remain available for fallback.
+
+
+> **Update:** The extension is now a C# `GenericPlugin` instead of a
+> PowerShell script extension; the automatic `OnLibraryUpdated` flow, GitHub
+> commit sync, and menu actions are preserved. Configuration and logs live in
+> the plugin user data directory, with a legacy fallback next to the DLL. See
+> [0013 — Playnite integration as a C# generic plugin](0013-playnite-csharp-generic-plugin.md).

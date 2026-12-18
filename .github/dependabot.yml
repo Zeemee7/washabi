@@ -12,6 +12,12 @@ updates:
       interval: "weekly"
     cooldown:
       default-days: 4
+  - package-ecosystem: "nuget"
+    directory: "/playnite"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 4
   - package-ecosystem: "docker"
     directory: "/"
     schedule:

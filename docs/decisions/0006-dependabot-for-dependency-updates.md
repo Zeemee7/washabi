@@ -36,3 +36,8 @@ Each ecosystem declares `cooldown.default-days: 4` so new releases are only
 offered after the required 4-day cool-down phase. Additional ecosystems (for
 example `npm`) should be added if the project introduces the corresponding
 manifests.
+
+
+> **Update:** The Playnite plugin adds a NuGet dependency (`PlayniteSDK` in
+> `playnite/`), so a `nuget` entry with the same weekly schedule and 4-day
+> cool-down was added for `/playnite`.

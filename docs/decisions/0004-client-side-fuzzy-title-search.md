@@ -30,3 +30,9 @@ title with a case-insensitive subsequence check (`matchesQuery`). The count and
 an empty-state message update live, and all games return when the query is
 empty. Revisit this if the library grows large or typo tolerance becomes a
 requirement.
+
+
+> **Update:** The library may now contain up to 5000 games. Search stays
+> client-side because filtering an in-memory list is cheap; rendering of
+> results is incremental and debounced (see
+> [0014 — Incremental game card rendering](0014-incremental-game-card-rendering.md)).

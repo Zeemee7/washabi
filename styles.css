@@ -167,7 +167,13 @@ main {
   border-top: 4px solid var(--accent);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
+  content-visibility: auto;
+  contain-intrinsic-size: 240px 520px;
   transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.scroll-sentinel {
+  height: 1px;
 }
 
 .game-card:hover {
