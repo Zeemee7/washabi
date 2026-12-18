@@ -5,7 +5,7 @@ description: Vibe-code new requirements added to requirements.md
 
 # /yolo
 
-You are running the repo's `/yolo` command. This command triggers a workflow that autonomously plans and implements the requirements of the project, stated by the user in `requirements.md`.
+You are running the repo's `/yolo` command. This command triggers a workflow that autonomously plans and implements the requirements of the project, stated by the user in `requirements.md`. IMPORTANT: This document is authoritative and all requirements stated there must be fulfilled ultimately. It must never be modified by an agent, only by the user.
 
 Go through the following steps one by one. Only focus on one step at a time. You may spawn subagents for that, if it's beneficial to maintain focus and role for the respective task.
 
@@ -13,10 +13,10 @@ During the whole process, only ask the user for decisions or feedback if it's ab
 
 1. Find out what changed in the file `requirements.md` in the repository root, compared to the last commit.
 2. Act as a senior UX designer. Ask yourself: Do the changed requirements lead to changes in the user experience/interface? If yes, make a concise, yet precise plan about what needs to change.
-3. Act as a senior software architect. Do the changed requirements or the planned user experience/interface demand changes in the general software architecture? If yes, make a concise, yet precise plan about what needs to change. Choose a system architecture, programming languages, and frameworks based on the best fit for the requirements, but don't toss everything that's already there out the window just for trivial improvements.
-4. Act as a senior software developer. Create an implementation plan, considering the changed requirements, and the plans generated in steps 2 and 3. Do not implement anything yet. Decide the most simple approach that leads to the goal. Use best practices of the respective technology or framework.
+3. Act as a senior software architect. Do the changed requirements or the planned user experience/interface demand changes in the general software architecture? If yes, make a concise, yet precise plan about what needs to change. Choose a system architecture, programming languages, and frameworks based on the best fit for the currect total set of requirements. Don't hesitate to make even radical decisions if appropriate, but don't discard existing decisions and code just for trivial improvements.
+4. Act as a senior software developer. Create an implementation plan, considering the changed requirements, and the plans generated in steps 2 and 3. Do not implement anything yet. Decide the most simple, yet proven approach that leads to the goal. Use best practices of the respective technology or framework.
 5. Implement the implementation plan. Produce clean code that is comprehensible and elegant.
-6. Document every fundamental or disputable decision that has been made in `docs/decisions` (create if necessary). Create one markdown document per decision. Describe briefly and concisely
+6. Document every non-trivial, fundamental/disputable decision that has been made in `docs/decisions` (create if necessary). Create one markdown document per decision. Describe briefly and concisely
    - the context of the decision,
    - the evaluated options, each with their pros and cons,
    - and the final decision with reasoning.
