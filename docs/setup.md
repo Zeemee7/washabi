@@ -29,7 +29,7 @@ Framework 4.6.2 with `PlayniteSDK`). To install or update it:
 
 1. Download `washabi-playnite-plugin-<version>.zip` from the latest
    [GitHub release](https://github.com/Zeemee7/washabi/releases) (the
-   extension version corresponds to the TrunkVer release version), or build it
+   extension version corresponds to the release version), or build it
    locally with the .NET SDK:
 
    ```sh
@@ -136,14 +136,16 @@ From a checkout with push access to the repository, run:
 scripts/release.sh
 ```
 
-The script fetches the latest commit on `main`, creates a
-[TrunkVer](https://trunkver.org) tag
-`<UTC timestamp>.0.0-g<short-sha>-local`, and pushes it. The tag push triggers
-`.github/workflows/release.yml`, which validates the tag and that its commit is
-on `main`, runs the tests, stamps the Playnite plugin manifest version, builds
-and packages the plugin, tags the commit's Docker image with the release
-version, and creates a GitHub release with generated notes and the plugin zip
-attached. Only create releases whose commit has already been published
+The script fetches the latest commit on `main`, creates a release version
+based on [TrunkVer](https://trunkver.org) without the source and build
+references (`<UTC timestamp>.0.0`, for example `20261218230055.0.0`), and
+pushes a tag with that version. The tag push triggers
+`.github/workflows/release.yml`, which validates the release version and that
+its commit is on `main`, runs the tests, stamps the Playnite plugin manifest
+version (the four-part `.NET` version derived from the timestamp with a `.0`
+revision), builds and packages the plugin, tags the commit's Docker image with
+the release version, and creates a GitHub release with generated notes and the
+plugin zip attached. Only create releases whose commit has already been published
 successfully by the `Publish` workflow (the release workflow waits for the
 commit image to appear).
 
@@ -155,7 +157,7 @@ The project ships a `Dockerfile` based on `python:3.13-alpine` that runs
 publishes the image to GitHub Container Registry as
 `ghcr.io/zeemee7/washabi` with the tags `latest` and the commit SHA. The
 release workflow in `.github/workflows/release.yml` tags that commit image with
-the TrunkVer release version (see the Releasing section).
+the release version (see the Releasing section).
 
 The server stores the synchronized library incrementally in `/app/data`,
 declared as a volume. Mount persistent storage there so the game library and

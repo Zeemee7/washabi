@@ -31,9 +31,9 @@
 - If a Playnite extension is part of the project, it is a plugin, not a script (see the [Playnite extension introduction](https://api.playnite.link/docs/tutorials/extensions/intro.html) for a reasoning.
 
 ## Deployment
+- There is a release script that can be run on the developer machine. It creates a release version number based on [TrunkVer](https://trunkver.org) , but without the source ref and build ref. Example: Instead of `20261218230055.0.0-g9fbefd7-local`, the version is `20261218230055.0.0`. If any step requires a `Major.Minor.Build.Revision` scheme for the version, append a `.0` as revision. Create a tag on the latest commit on `main` using that version number. Everytime such a tag is pushed, a GitHub release is created. On the release page, all release artifacts can be downloaded.
 - If the project consists of a server part, it is deployed as a Docker image to GitHub. Docker images associated to a certain release are tagged with the release version.
 - If the project consists of a Playnite extension, it is added as a release artifact. The extension's version corresponds to the release version.
-- There is a release script that can be run on the developer machine. It creates and pushes a [TrunkVer](https://trunkver.org) tag on the latest commit on `main`. Everytime such a tag is pushed, a GitHub release is created. On the release page, all release artifacts can be downloaded.
 
 ## Security
 - There is one single user.

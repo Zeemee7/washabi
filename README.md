@@ -14,8 +14,9 @@ library by a small C# Playnite plugin that sends only missing games over HTTP
 in incremental, resumable batches to the washabi server, whether it runs
 locally or at `games.simon-erhardt.de`, and reconciles removed games. The
 server stores the library in a persistent data volume. Releases are triggered
-from the developer machine with a TrunkVer tag and publish a GitHub release with
-the versioned Playnite extension plus a release-tagged Docker image.
+from the developer machine with a TrunkVer-based release version tag and
+publish a GitHub release with the versioned Playnite extension plus a
+release-tagged Docker image.
 
 The app is publicly available at <https://games.simon-erhardt.de> as part of
 the `simon-erhardt.de` server; integrating and deploying it there is handled
@@ -46,11 +47,12 @@ the HTTP sync endpoint is protected by a shared token.
   - [Example games for an empty library](docs/decisions/0016-example-games-for-empty-library.md)
   - [Keep game data out of repository](docs/decisions/0017-keep-game-data-out-of-repository.md)
   - [Provide the Playnite plugin as a GitHub Actions artifact (obsolete)](docs/decisions/obsolete/0018-playnite-plugin-as-github-artifact.md)
-  - [TrunkVer release tags and automated GitHub releases](docs/decisions/0019-trunkver-release-tags-and-automated-github-releases.md)
-  - [Map the TrunkVer release tag to a numeric Playnite plugin version](docs/decisions/0020-playnite-plugin-version-mapping.md)
+  - [TrunkVer release tags and automated GitHub releases (obsolete)](docs/decisions/obsolete/0019-trunkver-release-tags-and-automated-github-releases.md)
+  - [Map the TrunkVer release tag to a numeric Playnite plugin version (obsolete)](docs/decisions/obsolete/0020-playnite-plugin-version-mapping.md)
   - [Tag the release Docker image from the commit-SHA image build](docs/decisions/0021-docker-release-image-retagged-from-main-build.md)
   - [HTTP sync endpoint in the washabi server](docs/decisions/0022-http-sync-endpoint-in-washabi-server.md)
   - [Python standard-library HTTP server replacing nginx](docs/decisions/0023-python-stdlib-http-server.md)
   - [Incremental, resumable Playnite synchronization](docs/decisions/0024-incremental-resumable-playnite-sync.md)
   - [Stable Playnite game identity for incremental sync](docs/decisions/0025-stable-playnite-game-identity.md)
+  - [Release versions without source or build references](docs/decisions/0026-release-versions-without-source-or-build-references.md)
 - [Requirements](requirements.md)

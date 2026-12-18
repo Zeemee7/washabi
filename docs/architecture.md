@@ -29,14 +29,13 @@ marked example games.
   metadata (name, description, genres, release date, cover art).
 - **Single user (developer machine)** — runs `scripts/server.py` locally,
   `scripts/sync_playnite.py` manually if needed, and `scripts/release.sh` to
-  create and push a TrunkVer release tag.
+  create and push a release version tag.
 - **GitHub / GitHub Actions** — repository host, CI (tests), Docker image
   publisher, and release publisher (GitHub Releases with the versioned Playnite
   plugin; tag-triggered release workflow).
 - **GitHub Container Registry (GHCR)** — stores the published washabi Docker
   images (`ghcr.io/zeemee7/washabi`), tagged with the commit SHA and `latest`
-  by the main workflow and with the TrunkVer release version by the release
-  workflow.
+  by the main workflow and with the release version by the release workflow.
 - **External `simon-erhardt.de` integration** — consumes the published Docker
   image, configures `WASHABI_SYNC_TOKEN`, mounts the `/app/data` volume, and
   serves it at `games.simon-erhardt.de`; owned outside this repository.
@@ -74,18 +73,18 @@ GitHub repository (washabi) + GitHub Actions
   │     ├── runs Python unittest suite
   │     └── builds Dockerfile and publishes image to GHCR
   │           ghcr.io/zeemee7/washabi:{latest,<commit-sha>}
-  ├── .github/workflows/release.yml (pushed TrunkVer tag from release.sh):
-  │     ├── validates TrunkVer tag and that its commit is on main
+  ├── .github/workflows/release.yml (pushed release version tag from release.sh):
+  │     ├── validates release version tag and that its commit is on main
   │     ├── runs tests, stamps numeric Playnite version into extension.yaml
   │     ├── builds plugin and attaches washabi-playnite-plugin-<tag>.zip
-  │     ├── retags commit-SHA image to ghcr.io/zeemee7/washabi:<trunkver>
+  │     ├── retags commit-SHA image to ghcr.io/zeemee7/washabi:<version>
   │     └── creates GitHub release with generated notes and plugin zip
   └── Dockerfile
         └── python:3.13-alpine running scripts/server.py as non-root user
               │
               ▼
 GitHub Container Registry (ghcr.io)
-  └── published images: latest, commit SHA, TrunkVer release tags
+  └── published images: latest, commit SHA, release version tags
               │
               ▼
 External simon-erhardt.de deployment (outside this project)
@@ -243,16 +242,18 @@ Browser
   `ghcr.io/zeemee7/washabi` tagged `latest` and with the commit SHA. It uses
   the workflow `GITHUB_TOKEN` with `packages: write` (no `contents: write`).
 - **Releases:** `scripts/release.sh` fetches the latest commit on `main`,
-  creates a [TrunkVer](https://trunkver.org) tag
-  `<UTC timestamp>.0.0-g<short-sha>-local`, and pushes it.
-  `.github/workflows/release.yml` triggers on those tags, validates the tag and
-  that the tagged commit is on `main`, runs tests, derives a valid .NET
-  extension version (`YYYY.MM.DD.HHMMSS`) from the tag timestamp, stamps and
-  builds the Playnite plugin, packages it with `extension.yaml`,
-  `Washabi.Playnite.dll`, and `Playnite.SDK.dll`, retags the commit-SHA Docker
-  image with the release version, and creates a GitHub release with the plugin
-  zip attached via `gh release create`. Both workflows use the workflow
-  `GITHUB_TOKEN`; no deployment secrets are stored in the repository.
+  creates a release version tag based on
+  [TrunkVer](https://trunkver.org) without the source and build references
+  (`<UTC timestamp>.0.0`, e.g. `20261218230055.0.0`), and pushes it.
+  `.github/workflows/release.yml` triggers on those tags, validates the
+  release version and that the tagged commit is on `main`, runs tests, derives
+  a valid .NET extension version (`YYYYMMDD.HHMMSS.0.0`) from the tag
+  timestamp, stamps and builds the Playnite plugin, packages it with
+  `extension.yaml`, `Washabi.Playnite.dll`, and `Playnite.SDK.dll`, retags the
+  commit-SHA Docker image with the release version, and creates a GitHub
+  release with the plugin zip attached via `gh release create`. Both workflows
+  use the workflow `GITHUB_TOKEN`; no deployment secrets are stored in the
+  repository.
 - **Local development:** run `WASHABI_SYNC_TOKEN=<token> python3
   scripts/server.py` (serves <http://localhost:8000> with the sync endpoint
   enabled; omit the variable to view only). The container can be built and run
@@ -315,9 +316,9 @@ Browser
   server with a data volume, and the publish/release workflows publish the
   commit-SHA image, tag-triggered release, plugin zip, release version image
   tag, and GitHub release.
-- `tests/test_release.py` verifies TrunkVer validation, numeric Playnite version
-  mapping, manifest stamping, and that `scripts/release.sh` pushes a valid
-  TrunkVer tag on the remote `main` HEAD.
+- `tests/test_release.py` verifies release version validation, numeric
+  Playnite version mapping, manifest stamping, and that `scripts/release.sh`
+  pushes a valid release version tag on the remote `main` HEAD.
 
 ## Relationships to decisions
 
@@ -339,10 +340,11 @@ Browser
 - [0016 — Example games for an empty library](decisions/0016-example-games-for-empty-library.md)
 - [0017 — Keep game data out of the repository](decisions/0017-keep-game-data-out-of-repository.md)
 - [0018 — Provide the Playnite plugin as a GitHub Actions artifact (obsolete)](decisions/obsolete/0018-playnite-plugin-as-github-artifact.md)
-- [0019 — TrunkVer release tags and automated GitHub releases](decisions/0019-trunkver-release-tags-and-automated-github-releases.md)
-- [0020 — Map the TrunkVer release tag to a numeric Playnite plugin version](decisions/0020-playnite-plugin-version-mapping.md)
+- [0019 — TrunkVer release tags and automated GitHub releases (obsolete)](decisions/obsolete/0019-trunkver-release-tags-and-automated-github-releases.md)
+- [0020 — Map the TrunkVer release tag to a numeric Playnite plugin version (obsolete)](decisions/obsolete/0020-playnite-plugin-version-mapping.md)
 - [0021 — Tag the release Docker image from the commit-SHA image build](decisions/0021-docker-release-image-retagged-from-main-build.md)
 - [0022 — HTTP sync endpoint in the washabi server](decisions/0022-http-sync-endpoint-in-washabi-server.md)
 - [0023 — Python standard-library HTTP server replacing nginx](decisions/0023-python-stdlib-http-server.md)
 - [0024 — Incremental, resumable Playnite synchronization](decisions/0024-incremental-resumable-playnite-sync.md)
 - [0025 — Stable Playnite game identity for incremental sync](decisions/0025-stable-playnite-game-identity.md)
+- [0026 — Release versions without source or build references](decisions/0026-release-versions-without-source-or-build-references.md)

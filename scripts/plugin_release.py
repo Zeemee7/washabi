@@ -1,56 +1,57 @@
 #!/usr/bin/env python3
-"""Validate TrunkVer release tags and stamp the Playnite plugin version."""
+"""Validate release versions and stamp the Playnite plugin version."""
 
 import re
 import sys
 from datetime import datetime
 from pathlib import Path
 
-TRUNKVER_PATTERN = re.compile(
-    r"^(?P<timestamp>[1-9][0-9]{13})\.0\.0-"
-    r"g(?P<source>[0-9A-Za-z]+)-(?P<build>[0-9A-Za-z-]+)$"
+RELEASE_VERSION_PATTERN = re.compile(
+    r"^(?P<timestamp>[1-9][0-9]{13})\.0\.0$"
 )
 VERSION_LINE = re.compile(r"^Version\s*:.*$", re.MULTILINE)
 
 
-def parse_trunkver(tag):
-    match = TRUNKVER_PATTERN.fullmatch(tag)
+def parse_release_version(version):
+    match = RELEASE_VERSION_PATTERN.fullmatch(version)
     if not match:
-        raise ValueError(f"Not a TrunkVer release tag: {tag}")
+        raise ValueError(f"Not a release version: {version}")
     datetime.strptime(match.group("timestamp"), "%Y%m%d%H%M%S")
     return match
 
 
-def playnite_version(tag):
-    """Map a TrunkVer tag to a numeric .NET version accepted by Playnite.
+def playnite_version(version):
+    """Map a release version to a numeric .NET version accepted by Playnite.
 
     Playnite validates the extension manifest version with
-    System.Version.TryParse, so it only accepts two to four numeric
-    components. The UTC timestamp is therefore split into
-    year.month.day.HHMMSS, which is deterministic, valid, and sortable.
+    System.Version.TryParse, which accepts two to four numeric components that
+    each fit in a 32-bit signed integer. The 14-digit timestamp overflows that
+    range, so it is split into date and time. Playnite receives the four-part
+    Major.Minor.Build.Revision form with a `.0` revision, as required by the
+    release versioning scheme.
     """
-    timestamp = parse_trunkver(tag).group("timestamp")
-    return (
-        f"{timestamp[0:4]}.{timestamp[4:6]}.{timestamp[6:8]}.{timestamp[8:14]}"
-    )
+    timestamp = parse_release_version(version).group("timestamp")
+    return f"{timestamp[0:8]}.{timestamp[8:14]}.0.0"
 
 
-def stamp_manifest(path, tag):
-    version = playnite_version(tag)
+def stamp_manifest(path, version):
+    stamped_version = playnite_version(version)
     manifest_path = Path(path)
     text = manifest_path.read_text(encoding="utf-8")
-    updated, count = VERSION_LINE.subn(f"Version: {version}", text, count=1)
+    updated, count = VERSION_LINE.subn(
+        f"Version: {stamped_version}", text, count=1
+    )
     if count != 1:
         raise ValueError(f"No Version field found in {manifest_path}")
     manifest_path.write_text(updated, encoding="utf-8")
-    return version
+    return stamped_version
 
 
 def main(argv):
     if len(argv) < 2:
         print(
-            "Usage: plugin_release.py validate <tag> | playnite-version <tag> | "
-            "stamp-manifest <path> <tag>",
+            "Usage: plugin_release.py validate <version> | playnite-version "
+            "<version> | stamp-manifest <path> <version>",
             file=sys.stderr,
         )
         return 2
@@ -58,7 +59,7 @@ def main(argv):
     command = argv[1]
     try:
         if command == "validate" and len(argv) == 3:
-            parse_trunkver(argv[2])
+            parse_release_version(argv[2])
         elif command == "playnite-version" and len(argv) == 3:
             print(playnite_version(argv[2]))
         elif command == "stamp-manifest" and len(argv) == 4:

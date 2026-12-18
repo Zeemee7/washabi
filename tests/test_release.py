@@ -11,29 +11,28 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import plugin_release  # noqa: E402
 
-TRUNKVER_RE = re.compile(
-    r"^[1-9][0-9]{13}\.0\.0-g[0-9A-Za-z]+-[0-9A-Za-z-]+$"
-)
-SAMPLE_TAG = "20261218225400.0.0-gabc1234-local"
+RELEASE_VERSION_RE = re.compile(r"^[1-9][0-9]{13}\.0\.0$")
+SAMPLE_VERSION = "20261218225400.0.0"
 
 
 class PluginReleaseTestCase(unittest.TestCase):
-    def test_validates_trunkver_tag(self):
-        plugin_release.parse_trunkver(SAMPLE_TAG)
+    def test_validates_release_version(self):
+        plugin_release.parse_release_version(SAMPLE_VERSION)
         for invalid in (
             "v1.2.3",
-            "20261218225400.0.0-abc1234-local",
-            "20261318225400.0.0-gabc1234-local",
-            "2026121822540.0.0-gabc1234-local",
-            "20261218225400.0.0-gabc1234-",
+            "20261218225400.0.0-gabc1234-local",
+            "20261218225400.0.0.0",
+            "20261318225400.0.0",
+            "2026121822540.0.0",
+            "20261218225400.0.1",
         ):
-            with self.subTest(tag=invalid), self.assertRaises(ValueError):
-                plugin_release.parse_trunkver(invalid)
+            with self.subTest(version=invalid), self.assertRaises(ValueError):
+                plugin_release.parse_release_version(invalid)
 
-    def test_maps_trunkver_to_playnite_version(self):
+    def test_maps_release_version_to_playnite_version(self):
         self.assertEqual(
-            plugin_release.playnite_version(SAMPLE_TAG),
-            "2026.12.18.225400",
+            plugin_release.playnite_version(SAMPLE_VERSION),
+            "20261218.225400.0.0",
         )
 
     def test_stamps_extension_manifest(self):
@@ -43,14 +42,14 @@ class PluginReleaseTestCase(unittest.TestCase):
                 "Id: washabi-exporter\nVersion: 3.0\nType: GenericPlugin\n",
                 encoding="utf-8",
             )
-            plugin_release.stamp_manifest(manifest, SAMPLE_TAG)
+            plugin_release.stamp_manifest(manifest, SAMPLE_VERSION)
             self.assertEqual(
                 manifest.read_text(encoding="utf-8"),
-                "Id: washabi-exporter\nVersion: 2026.12.18.225400\n"
+                "Id: washabi-exporter\nVersion: 20261218.225400.0.0\n"
                 "Type: GenericPlugin\n",
             )
 
-    def test_release_script_pushes_trunkver_tag_for_remote_main(self):
+    def test_release_script_pushes_version_tag_for_remote_main(self):
         script = ROOT / "scripts" / "release.sh"
         self.assertTrue(os.access(script, os.X_OK))
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -78,12 +77,11 @@ class PluginReleaseTestCase(unittest.TestCase):
                 text=True,
                 check=True,
             )
-            tag = result.stdout.strip()
-            self.assertRegex(tag, TRUNKVER_RE)
-            self.assertIn("g", tag)
+            version = result.stdout.strip()
+            self.assertRegex(version, RELEASE_VERSION_RE)
             remote_commit = self._git(remote, "rev-parse", "refs/heads/main")
             tag_commit = self._git(
-                remote, "rev-parse", f"refs/tags/{tag}^{{commit}}"
+                remote, "rev-parse", f"refs/tags/{version}^{{commit}}"
             )
             self.assertEqual(tag_commit, remote_commit)
 

@@ -39,8 +39,7 @@ The `Sync and Publish` workflow continues to publish
 `ghcr.io/zeemee7/washabi:latest` and
 `ghcr.io/zeemee7/washabi:<commit-sha>` on every push to `main`. The release
 workflow logs in to GitHub Container Registry, waits up to five minutes for
-the tagged commit's image to exist, and then tags it with the TrunkVer release
-version using `docker buildx imagetools create --tag
+the tagged commit's image to exist, and then tags it with the release version using `docker buildx imagetools create --tag
 ghcr.io/zeemee7/washabi:$<tag> ghcr.io/zeemee7/washabi:<commit-sha>`.
 Release images therefore contain the latest synchronized library for that
 commit and carry the release version required by the deployment contract.
