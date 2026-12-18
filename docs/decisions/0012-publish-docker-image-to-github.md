@@ -50,3 +50,9 @@ removed. How the image is pulled, routed, and served as
 `games.simon-erhardt.de` (including DNS, TLS, and Traefik configuration) is
 owned by the external `simon-erhardt.de` integration and is not part of this
 repository.
+
+> **Update:** The image now runs `scripts/server.py` on `python:3.13-alpine`
+> instead of nginx, so the same container serves the frontend and the HTTP sync
+> API and stores game data in `/app/data`; see
+> [0023 — Python standard-library HTTP server replacing nginx](0023-python-stdlib-http-server.md)
+> and [0022 — HTTP sync endpoint in the washabi server](0022-http-sync-endpoint-in-washabi-server.md).

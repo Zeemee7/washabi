@@ -39,3 +39,8 @@ Docker image includes the synchronized library, so the deployed site shows
 real games; any build without data shows the example games from decision
 0016. Existing tests validate the library schema and local thumbnails only
 when a generated library is present.
+
+> **Update:** Game data is now stored in a persistent runtime data volume
+> (`/app/data`) instead of being baked into the Docker image by CI; it remains
+> absent from the repository. See
+> [0022 — HTTP sync endpoint in the washabi server](0022-http-sync-endpoint-in-washabi-server.md).

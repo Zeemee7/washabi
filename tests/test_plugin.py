@@ -37,13 +37,29 @@ class PlaynitePluginTestCase(unittest.TestCase):
         self.assertIn("GenericPlugin", source)
         self.assertIn("OnLibraryUpdated", source)
 
-    def test_config_example_has_expected_fields(self):
+    def test_config_example_has_server_url_and_sync_token(self):
         config = json.loads(
             (PLUGIN_DIR / "config.example.json").read_text(encoding="utf-8")
         )
-        self.assertIn("githubToken", config)
-        self.assertEqual(config["repository"], "Zeemee7/washabi")
-        self.assertEqual(config["branch"], "main")
+        self.assertIn("serverUrl", config)
+        self.assertIn("syncToken", config)
+        self.assertNotIn("githubToken", config)
+
+    def test_plugin_syncs_over_http_with_zip_upload(self):
+        plugin = (PLUGIN_DIR / "WashabiPlugin.cs").read_text(encoding="utf-8")
+        client = (PLUGIN_DIR / "WashabiClient.cs").read_text(encoding="utf-8")
+        config = (PLUGIN_DIR / "WashabiConfig.cs").read_text(encoding="utf-8")
+        project = (PLUGIN_DIR / "Washabi.Playnite.csproj").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("serverUrl", config)
+        self.assertIn("syncToken", config)
+        self.assertIn("ZipFile.CreateFromDirectory", plugin)
+        self.assertIn("HttpMethod.Post", client)
+        self.assertIn("/api/sync", client)
+        self.assertIn("application/zip", client)
+        self.assertIn("System.IO.Compression", project)
+        self.assertFalse((PLUGIN_DIR / "GitHubClient.cs").exists())
 
     def test_publish_workflow_publishes_commit_image_for_release(self):
         workflow = (
@@ -51,6 +67,15 @@ class PlaynitePluginTestCase(unittest.TestCase):
         ).read_text(encoding="utf-8")
         self.assertIn("ghcr.io/zeemee7/washabi:${{ github.sha }}", workflow)
         self.assertNotIn("actions/upload-artifact@", workflow)
+        self.assertNotIn("import/playnite-export.json", workflow)
+        self.assertNotIn("packages: write\n  contents: write", workflow)
+
+    def test_dockerfile_runs_washabi_server_with_data_volume(self):
+        dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+        self.assertIn("scripts/server.py", dockerfile)
+        self.assertIn("/app/data", dockerfile)
+        self.assertIn("VOLUME", dockerfile)
+        self.assertIn("WASHABI_DATA_DIR", dockerfile)
 
     def test_release_workflow_packages_plugin_and_creates_release(self):
         workflow = (

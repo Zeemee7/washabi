@@ -62,3 +62,7 @@ authoritative source for a full replacement of `data/games.json`:
 > **Update:** The generated library file and thumbnails are no longer
 > committed to the repository; see
 > [0017 — Keep game data out of the repository](0017-keep-game-data-out-of-repository.md).
+
+> **Update:** Synchronization is now pushed directly to the washabi server's
+> HTTP endpoint ([0022](0022-http-sync-endpoint-in-washabi-server.md)); the
+> same Python mapping and atomic replacement logic is used by the server.

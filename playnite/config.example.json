@@ -1,5 +1,4 @@
 {
-  "githubToken": "github_pat_replace_me",
-  "repository": "Zeemee7/washabi",
-  "branch": "main"
+  "serverUrl": "https://games.simon-erhardt.de",
+  "syncToken": "replace_me"
 }

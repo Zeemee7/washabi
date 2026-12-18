@@ -1,7 +1,21 @@
-FROM nginx:1.31.11-alpine
+FROM python:3.13-alpine
 
-COPY index.html styles.css app.js /usr/share/nginx/html/
-COPY assets/ /usr/share/nginx/html/assets/
-COPY data/ /usr/share/nginx/html/data/
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    WASHABI_DATA_DIR=/app/data
 
+WORKDIR /app
+
+COPY index.html styles.css app.js ./
+COPY assets/ assets/
+COPY scripts/server.py scripts/sync_playnite.py scripts/
+RUN addgroup -S washabi \
+    && adduser -S -G washabi -u 10001 washabi \
+    && mkdir -p /app/data \
+    && chown -R washabi:washabi /app
+
+VOLUME ["/app/data"]
 EXPOSE 80
+
+USER washabi
+CMD ["python3", "scripts/server.py", "--host", "0.0.0.0", "--port", "80", "--data-dir", "/app/data"]

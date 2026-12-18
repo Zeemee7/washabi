@@ -2,16 +2,18 @@
 
 ## Local development
 
-No build step or dependencies are required. Serve the repository root with any
-static web server, for example Python's built-in server:
+Run the washabi server with Python's standard library:
 
 ```sh
-python3 -m http.server 8000
+WASHABI_SYNC_TOKEN=change-me python3 scripts/server.py
 ```
 
 Then open <http://localhost:8000>. The repository contains no game data, so
 the page shows the marked example games until you synchronize a Playnite
-export locally (see below).
+export or library. The sync endpoint is enabled when `WASHABI_SYNC_TOKEN` is
+set; without it the page is still served, but `POST /api/sync` returns HTTP
+503. Useful server options: `--host`, `--port`, `--data-dir`, and `--site-root`
+(defaults: `127.0.0.1`, `8000`, `<repo>/data`, and the repository root).
 
 ## Tests
 
@@ -42,40 +44,62 @@ Framework 4.6.2 with `PlayniteSDK`). To install or update it:
 3. Create `config.json` in the plugin's user data directory — for installed
    Playnite `%AppData%\Playnite\ExtensionsData\a6084ec8-32aa-44ea-b226-634e2058a5b6\config.json`
    (portable: the Playnite data folder's `ExtensionsData\a6084ec8-32aa-44ea-b226-634e2058a5b6\`)
-   — with a fine-grained GitHub PAT that has `contents: write` access to the
-   washabi repository (see `playnite/config.example.json`):
+   — with the washabi server URL and the shared sync token (see
+   `playnite/config.example.json`):
 
    ```json
    {
-     "githubToken": "github_pat_...",
-     "repository": "Zeemee7/washabi",
-     "branch": "main"
+     "serverUrl": "https://games.simon-erhardt.de",
+     "syncToken": "replace_me"
    }
    ```
 
-   `repository` and `branch` are optional and default to the values above. A
-   `config.json` next to the plugin DLL is also accepted as a legacy fallback;
-   the user data directory is preferred because Playnite replaces extension
-   folders on updates.
+   Use `http://localhost:8000` as `serverUrl` to sync to a locally running
+   server, or `https://games.simon-erhardt.de` for the deployed one. The
+   `syncToken` must match the server's `WASHABI_SYNC_TOKEN`. If `serverUrl` is
+   omitted it defaults to `https://games.simon-erhardt.de`; `url` and `token`
+   are accepted as aliases. A `config.json` next to the plugin DLL is also
+   accepted as a legacy fallback; the user data directory is preferred because
+   Playnite replaces extension folders on updates.
 4. Restart Playnite. On every `OnLibraryUpdated` event (after libraries and
-   metadata providers finish updating), the plugin commits `import/` to GitHub
-   in the background. The `Sync and Publish` workflow runs
-   `scripts/sync_playnite.py`, removes `import/` and commits only that
-   removal, runs the tests, and publishes the Docker image with the generated
-   `data/games.json` and `data/thumbnails/` inside it (those generated files
-   are git-ignored and not part of the repository). No user interaction is
-   required. Failures are logged to
-   `sync.log` in the plugin's user data directory.
+   metadata providers finish updating), the plugin builds a zip of
+   `playnite-export.json` and `thumbnails/` in the background and posts it to
+   `<serverUrl>/api/sync` with `Authorization: Bearer <syncToken>`. The server
+   validates and maps the export with `scripts/sync_playnite.py`, atomically
+   replaces `games.json` and `thumbnails/` in its data directory, and returns
+   the added/updated/removed counts. No user interaction is required. Failures
+   are logged to `sync.log` in the plugin's user data directory.
 
 The Extensions menu also offers **Sync library to washabi** (manual push) and
 **Export library for washabi** (writes a JSON file plus `thumbnails/` for the
 offline CLI).
 
+### HTTP sync API
+
+The server exposes:
+
+- `GET /api/health` — returns `{"status": "ok"}`.
+- `POST /api/sync` — authenticated with `Authorization: Bearer
+  <WASHABI_SYNC_TOKEN>`. Accepts:
+  - `application/zip`: archive containing `playnite-export.json` and optional
+    `thumbnails/<file>` entries (used by the Playnite plugin),
+  - `multipart/form-data`: an `export` part with the JSON export plus optional
+    thumbnail file parts,
+  - `application/json`: a Playnite export (`{"games": [...]}` or a bare array)
+    without local thumbnail files.
+
+  On success returns JSON with `added`, `updated`, `removed`, and `total`.
+  Invalid input returns HTTP 400 and leaves the existing library untouched;
+  missing/wrong tokens return 401.
+
+Library viewing (`/`, `/data/games.json`, thumbnails) needs no authentication.
+
 ### Offline CLI sync
 
-`scripts/sync_playnite.py` still works standalone with any Playnite JSON export
-(containing a `games` array, or a bare array, with Playnite-style fields such
-as `Name`, `Description`, `Genres`, `ReleaseDate`, and `Thumbnail`/`CoverImage`):
+`scripts/sync_playnite.py` remains usable standalone with any Playnite JSON
+export (containing a `games` array, or a bare array, with Playnite-style fields
+such as `Name`, `Description`, `Genres`, `ReleaseDate`, and
+`Thumbnail`/`CoverImage`):
 
 ```sh
 python3 scripts/sync_playnite.py path/to/playnite-export.json
@@ -104,26 +128,32 @@ on `main`, runs the tests, stamps the Playnite plugin manifest version, builds
 and packages the plugin, tags the commit's Docker image with the release
 version, and creates a GitHub release with generated notes and the plugin zip
 attached. Only create releases whose commit has already been published
-successfully by the `Sync and Publish` workflow (the release workflow waits for
-the commit image to appear).
+successfully by the `Publish` workflow (the release workflow waits for the
+commit image to appear).
 
 ## Deployment
 
-The project ships a `Dockerfile` that serves the static site with
-`nginx:1.31.11-alpine` on port 80. On every push to `main` (and via manual
-dispatch), `.github/workflows/publish.yml` syncs a Playnite import if present,
-runs the tests, and publishes the image to GitHub Container Registry as
+The project ships a `Dockerfile` based on `python:3.13-alpine` that runs
+`scripts/server.py` on port 80 as a non-root user. On every push to `main`
+(and via manual dispatch), `.github/workflows/publish.yml` runs the tests and
+publishes the image to GitHub Container Registry as
 `ghcr.io/zeemee7/washabi` with the tags `latest` and the commit SHA. The
 release workflow in `.github/workflows/release.yml` tags that commit image with
-the TrunkVer release version (see the Releasing section). Both workflows use the
-built-in `GITHUB_TOKEN` (`contents: write` and `packages: write`); no deployment
-secrets are required.
+the TrunkVer release version (see the Releasing section).
 
-Integration into and deployment to the `simon-erhardt.de` server (serving the
-image at `games.simon-erhardt.de`, including DNS, TLS, and Traefik routing) are
-not part of this project. For local testing:
+The server stores the synchronized library in `/app/data`, declared as a
+volume. Mount persistent storage there so the game library survives container
+replacements, and set `WASHABI_SYNC_TOKEN` to a secret shared with the
+Playnite plugin. For local testing:
 
 ```sh
 docker build -t washabi .
-docker run --rm -p 8080:80 washabi
+docker run --rm -p 8080:80 \
+  -e WASHABI_SYNC_TOKEN=change-me \
+  -v washabi-data:/app/data \
+  washabi
 ```
+
+Integration into and deployment to the `simon-erhardt.de` server (serving the
+image at `games.simon-erhardt.de`, including DNS, TLS, Traefik routing, volume
+mount, and sync token configuration) are not part of this project.

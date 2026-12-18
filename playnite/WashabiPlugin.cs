@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.IO.Compression;
 using System.Text;
 using System.Threading.Tasks;
 using Playnite.SDK;
@@ -12,8 +13,7 @@ namespace Washabi.Playnite
 {
     public class WashabiPlugin : GenericPlugin
     {
-        private const string DefaultRepository = "Zeemee7/washabi";
-        private const string DefaultBranch = "main";
+        private const string DefaultServerUrl = "https://games.simon-erhardt.de";
 
         private readonly ILogger logger;
 
@@ -63,20 +63,36 @@ namespace Washabi.Playnite
             try
             {
                 var config = LoadConfig();
-                Directory.CreateDirectory(tempDirectory);
+                var bundleDirectory = Path.Combine(tempDirectory, "bundle");
+                var archivePath = Path.Combine(tempDirectory, "washabi-sync.zip");
+                Directory.CreateDirectory(bundleDirectory);
 
                 var exporter = new LibraryExporter(PlayniteApi, logger);
-                var bundle = exporter.BuildBundle(tempDirectory);
-                using (var github = new GitHubClient(config.Repository, config.Branch, config.GetToken().Trim()))
-                {
-                    await github.SendImportAsync(exporter.GetImportFiles(bundle)).ConfigureAwait(false);
-                }
+                var bundle = exporter.BuildBundle(bundleDirectory);
+                ZipFile.CreateFromDirectory(
+                    bundleDirectory,
+                    archivePath,
+                    CompressionLevel.Optimal,
+                    false
+                );
 
-                var message = string.Format("Sent {0} games to {1}.", bundle.GameCount, config.Repository);
-                Log(message, null);
-                if (showResult)
+                var serverUrl = config.GetServerUrl();
+                using (var client = new WashabiClient(serverUrl, config.GetToken().Trim()))
                 {
-                    ShowMessage(message);
+                    var result = await client
+                        .SendArchiveAsync(archivePath)
+                        .ConfigureAwait(false);
+                    var total = result != null ? result.Total : bundle.GameCount;
+                    var message = string.Format(
+                        "Synchronized {0} games with {1}.",
+                        total,
+                        serverUrl
+                    );
+                    Log(message, null);
+                    if (showResult)
+                    {
+                        ShowMessage(message);
+                    }
                 }
             }
             catch (Exception ex)
@@ -143,15 +159,12 @@ namespace Washabi.Playnite
 
             if (string.IsNullOrWhiteSpace(config.GetToken()))
             {
-                throw new InvalidOperationException("config.json must contain githubToken.");
+                throw new InvalidOperationException("config.json must contain syncToken.");
             }
 
-            config.Repository = string.IsNullOrWhiteSpace(config.Repository)
-                ? DefaultRepository
-                : config.Repository.Trim();
-            config.Branch = string.IsNullOrWhiteSpace(config.Branch)
-                ? DefaultBranch
-                : config.Branch.Trim();
+            config.ServerUrl = string.IsNullOrWhiteSpace(config.GetServerUrl())
+                ? DefaultServerUrl
+                : config.GetServerUrl().Trim();
             return config;
         }
 

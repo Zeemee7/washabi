@@ -45,3 +45,9 @@ to `config.json` next to the plugin DLL for existing setups. The sync log is
 written to `sync.log` in the plugin user data directory. The GitHub Actions
 workflow builds the plugin with the .NET SDK, and Dependabot tracks the NuGet
 dependency with the same 4-day cool-down as the other ecosystems.
+
+> **Update:** The plugin now uploads a zip export to the configured washabi
+> server over HTTP instead of committing to GitHub; see
+> [0022 — HTTP sync endpoint in the washabi server](0022-http-sync-endpoint-in-washabi-server.md).
+> The plugin type, `OnLibraryUpdated` trigger, menu actions, and config/log
+> locations remain unchanged.

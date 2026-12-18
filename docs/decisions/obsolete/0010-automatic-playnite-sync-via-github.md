@@ -1,5 +1,12 @@
 # 0010 — Automatic Playnite sync via GitHub commits
 
+> **Obsolete:** Replaced by
+> [0022 — HTTP sync endpoint in the washabi server](../0022-http-sync-endpoint-in-washabi-server.md).
+> Synchronization now goes directly to the washabi server over authenticated
+> HTTP instead of committing an import bundle to GitHub and rebuilding the
+> Docker image through GitHub Actions. The automatic `OnLibraryUpdated`
+> trigger and the Playnite plugin architecture remain valid.
+
 ## Context
 
 The requirements now demand that synchronization happens automatically without

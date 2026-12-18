@@ -36,10 +36,18 @@ namespace Washabi.Playnite
         public int GameCount { get; set; }
     }
 
-    internal sealed class ExportFile
+    internal sealed class SyncResult
     {
-        public string RepositoryPath { get; set; }
+        [SerializationPropertyName("added")]
+        public List<string> Added { get; set; }
 
-        public string LocalPath { get; set; }
+        [SerializationPropertyName("updated")]
+        public List<string> Updated { get; set; }
+
+        [SerializationPropertyName("removed")]
+        public List<string> Removed { get; set; }
+
+        [SerializationPropertyName("total")]
+        public int Total { get; set; }
     }
 }

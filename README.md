@@ -1,25 +1,26 @@
 # washabi
 
 **washabi** — from the South German “Was habe ich?” (“What do I have?”) — is a
-small static web application for viewing a personal game library in the
-browser. It is designed for mature gamers with a serious interest in gaming and
-a large library: a calm, refined dark interface puts cover art and titles first,
-and fuzzy title search filters up to thousands of games as you type.
+small web application for viewing a personal game library in the browser. It is
+designed for mature gamers with a serious interest in gaming and a large
+library: a calm, refined dark interface puts cover art and titles first, and
+fuzzy title search filters up to thousands of games as you type.
 
 Each game has a title, description, and thumbnail. No game list or metadata
 is stored in the repository; until the library is synchronized, the page shows
 three marked example games (Doom, Dune 2, Goblins 3). The library is synchronized
 automatically from the user's [Playnite](https://github.com/JosefNemec/Playnite)
-library through a small C# Playnite plugin that commits to GitHub, where GitHub
-Actions updates the data and publishes the site's Docker image. Releases are
-triggered from the developer machine with a TrunkVer tag and publish a GitHub
-release with the versioned Playnite extension plus a release-tagged Docker
-image.
+library by a small C# Playnite plugin that sends the games over HTTP to the
+washabi server, whether it runs locally or at `games.simon-erhardt.de`. The
+server stores the library in a persistent data volume. Releases are triggered
+from the developer machine with a TrunkVer tag and publish a GitHub release with
+the versioned Playnite extension plus a release-tagged Docker image.
 
 The app is publicly available at <https://games.simon-erhardt.de> as part of
 the `simon-erhardt.de` server; integrating and deploying it there is handled
 outside this repository, which provides the Docker image. There is no
-authentication: it is built for a single user and read-only data.
+authentication for viewing: it is built for a single user and read-only data;
+the HTTP sync endpoint is protected by a shared token.
 
 ## Documentation
 
@@ -35,16 +36,18 @@ authentication: it is built for a single user and read-only data.
   - [Playnite sync via offline JSON export (obsolete)](docs/decisions/obsolete/0007-playnite-sync-via-offline-json-export.md)
   - [Playnite metadata mapping and full-replacement sync](docs/decisions/0008-playnite-metadata-mapping.md)
   - [Thumbnails as static files with placeholder fallback](docs/decisions/0009-thumbnails-as-static-files.md)
-  - [Automatic Playnite sync via GitHub commits](docs/decisions/0010-automatic-playnite-sync-via-github.md)
+  - [Automatic Playnite sync via GitHub commits (obsolete)](docs/decisions/obsolete/0010-automatic-playnite-sync-via-github.md)
   - [Hosting on games.simon-erhardt.de behind existing Traefik (obsolete)](docs/decisions/obsolete/0011-hosting-on-games-subdomain-behind-traefik.md)
   - [Publish a Docker image to GitHub Container Registry](docs/decisions/0012-publish-docker-image-to-github.md)
   - [Playnite integration as a C# generic plugin](docs/decisions/0013-playnite-csharp-generic-plugin.md)
   - [Incremental game card rendering for large libraries](docs/decisions/0014-incremental-game-card-rendering.md)
   - [Refined dark design for mature gamers](docs/decisions/0015-refined-dark-design-for-mature-gamers.md)
   - [Example games for an empty library](docs/decisions/0016-example-games-for-empty-library.md)
-  - [Keep game data out of the repository](docs/decisions/0017-keep-game-data-out-of-repository.md)
+  - [Keep game data out of repository](docs/decisions/0017-keep-game-data-out-of-repository.md)
   - [Provide the Playnite plugin as a GitHub Actions artifact (obsolete)](docs/decisions/obsolete/0018-playnite-plugin-as-github-artifact.md)
   - [TrunkVer release tags and automated GitHub releases](docs/decisions/0019-trunkver-release-tags-and-automated-github-releases.md)
   - [Map the TrunkVer release tag to a numeric Playnite plugin version](docs/decisions/0020-playnite-plugin-version-mapping.md)
   - [Tag the release Docker image from the commit-SHA image build](docs/decisions/0021-docker-release-image-retagged-from-main-build.md)
+  - [HTTP sync endpoint in the washabi server](docs/decisions/0022-http-sync-endpoint-in-washabi-server.md)
+  - [Python standard-library HTTP server replacing nginx](docs/decisions/0023-python-stdlib-http-server.md)
 - [Requirements](requirements.md)

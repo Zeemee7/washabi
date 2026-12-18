@@ -46,29 +46,6 @@ namespace Washabi.Playnite
             };
         }
 
-        public IList<ExportFile> GetImportFiles(ExportBundle bundle)
-        {
-            var files = new List<ExportFile>
-            {
-                new ExportFile
-                {
-                    RepositoryPath = "import/playnite-export.json",
-                    LocalPath = bundle.ExportPath
-                }
-            };
-
-            foreach (var thumbnailPath in Directory.GetFiles(bundle.ThumbnailDirectory))
-            {
-                files.Add(new ExportFile
-                {
-                    RepositoryPath = "import/thumbnails/" + Path.GetFileName(thumbnailPath),
-                    LocalPath = thumbnailPath
-                });
-            }
-
-            return files;
-        }
-
         public void CopyExportTo(ExportBundle bundle, string targetPath)
         {
             var targetDirectory = Path.GetDirectoryName(targetPath) ?? ".";

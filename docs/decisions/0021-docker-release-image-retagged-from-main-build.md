@@ -44,3 +44,9 @@ version using `docker buildx imagetools create --tag
 ghcr.io/zeemee7/washabi:$<tag> ghcr.io/zeemee7/washabi:<commit-sha>`.
 Release images therefore contain the latest synchronized library for that
 commit and carry the release version required by the deployment contract.
+
+> **Update:** Generated game data no longer lives in the Docker image; it is
+> stored in the persistent `/app/data` volume of the running server
+> ([0022](0022-http-sync-endpoint-in-washabi-server.md)). The release image is
+> still retagged from the commit-SHA image published by `Publish`, which now
+> contains only application code.
