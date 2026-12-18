@@ -23,6 +23,6 @@ During the whole process, only ask the user for decisions or feedback if it's ab
 
    Use sequential numbering for the documents (starting with “0001”). Review existing decisions.
    Move outdated ones to an `obsolete` subfolder, adding a comment explaining why they have been made obsolete.
-7. Update `docs/architecture.md` (create if necessary), a document that describes the architecture (systems, components and their relations, technology and frameworks, actors) of the application.
-8. Update `README.md`, a document that briefly describes the project and links to the remaining documentation.
+7. Update `docs/architecture.md` if necessary, a document that describes the architecture (systems, components and their relations, technology and frameworks, actors) of the application. Be concise and focus on the big picture instead of implementation details.
+8. Update `README.md` if necessary, a document that briefly describes the project and links to the remaining documentation.
 9. Commit all changes, including `requirements.md`.
