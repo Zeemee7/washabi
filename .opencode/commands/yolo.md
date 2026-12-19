@@ -28,4 +28,4 @@ During the whole process, only ask the user for decisions or feedback if it's ab
 7. Create or update `docs/architecture.md` if necessary, a document that describes the architecture (systems, components and their relations, technology and frameworks, actors) of the application. Be concise and focus on the big picture instead of implementation details.
 8. Create or update `docs/setup.md` if necessary, a document that describes how to set up the project.
 8. Create or update `README.md` if necessary, a document that briefly describes the project and links to the remaining documentation. It should not repeat what's already written elsewhere.
-9. Commit all changes, including `requirements.md`.
+9. Commit all changes, including `requirements.md`. In the commit message, summarize the changes and the fundamental decisions very briefly.
