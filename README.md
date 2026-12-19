@@ -4,7 +4,8 @@
 small web application for viewing a personal game library in the browser. It is
 designed for mature gamers with a serious interest in gaming and a large
 library: a calm, refined dark interface puts cover art and titles first, and
-fuzzy title search filters up to thousands of games as you type.
+title search filters up to thousands of games as you type, ignoring case,
+punctuation, and common filler words (or preserving them when quoted).
 
 Each game has a title, description, thumbnail, release year, and one or more
 source libraries (for example Steam, GOG, or Epic). No game list or metadata is
@@ -38,7 +39,7 @@ the HTTP sync endpoint is protected by a shared token.
   - [Static web app without a framework](docs/decisions/0001-static-web-app-without-framework.md)
   - [JSON file as game data source](docs/decisions/0002-json-file-as-data-source.md)
   - [No authentication for a single user](docs/decisions/0003-no-authentication.md)
-  - [Client-side fuzzy title search](docs/decisions/0004-client-side-fuzzy-title-search.md)
+  - [Client-side fuzzy title search (obsolete)](docs/decisions/obsolete/0004-client-side-fuzzy-title-search.md)
   - [Retro terminal design and gamer-oriented language (obsolete)](docs/decisions/obsolete/0005-retro-terminal-design-for-nerdy-gamers.md)
   - [Dependabot for dependency updates](docs/decisions/0006-dependabot-for-dependency-updates.md)
   - [Playnite sync via offline JSON export (obsolete)](docs/decisions/obsolete/0007-playnite-sync-via-offline-json-export.md)
@@ -71,4 +72,5 @@ the HTTP sync endpoint is protected by a shared token.
   - [Local Playnite plugin install script](docs/decisions/0034-local-playnite-plugin-install-script.md)
   - [Playnite-native logging and notifications](docs/decisions/0035-playnite-native-logging-and-notifications.md)
   - [Playnite status bar progress via the main view model](docs/decisions/0036-playnite-status-bar-progress.md)
+  - [Normalized title search with stop words and quoted phrases](docs/decisions/0037-normalized-title-search.md)
 - [Requirements](requirements.md)

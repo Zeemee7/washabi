@@ -42,27 +42,40 @@ let observer = null;
 let searchTimer = null;
 let libraryUrl = new URL(GAMES_URL, document.baseURI).href;
 
-function normalize(text) {
-  return text.toLowerCase().replace(/\s+/g, "");
+const STOP_WORDS = new Set([
+  "a",
+  "an",
+  "the",
+  "for",
+  "and",
+  "nor",
+  "but",
+  "or",
+  "yet",
+  "so",
+]);
+
+function normalizeSearchText(text) {
+  return text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
 }
 
-function matchesQuery(title, query) {
-  const needle = normalize(query);
-  if (!needle) {
-    return true;
+function parseSearchQuery(rawQuery) {
+  const trimmed = rawQuery.trim();
+  if (trimmed.length >= 2 && trimmed.startsWith('"') && trimmed.endsWith('"')) {
+    return normalizeSearchText(trimmed.slice(1, -1));
   }
 
-  // Fuzzy match: every character of the query appears in the title in order.
-  let index = 0;
-  for (const character of normalize(title)) {
-    if (character === needle[index]) {
-      index += 1;
-      if (index === needle.length) {
-        return true;
-      }
-    }
+  return (trimmed.match(/[\p{L}\p{N}]+/gu) ?? [])
+    .map((word) => word.toLowerCase())
+    .filter((word) => !STOP_WORDS.has(word))
+    .join("");
+}
+
+function matchesQuery(title, searchTerm) {
+  if (!searchTerm) {
+    return true;
   }
-  return false;
+  return normalizeSearchText(title).includes(searchTerm);
 }
 
 function resolveThumbnail(path) {
@@ -213,9 +226,9 @@ function startObserving() {
 }
 
 function render() {
-  const query = search.value;
-  const isFiltered = normalize(query) !== "";
-  visibleGames = games.filter((game) => matchesQuery(game.title, query));
+  const searchTerm = parseSearchQuery(search.value);
+  const isFiltered = searchTerm !== "";
+  visibleGames = games.filter((game) => matchesQuery(game.title, searchTerm));
   renderedCount = 0;
   stopObserving();
   list.replaceChildren();

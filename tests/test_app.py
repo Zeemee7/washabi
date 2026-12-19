@@ -84,6 +84,18 @@ class LibraryTestCase(unittest.TestCase):
         self.assertIn('id="scroll-sentinel"', html)
         self.assertIn('id="example-notice"', html)
 
+    def test_search_ignores_punctuation_and_unquoted_stop_words(self):
+        script = (ROOT / "app.js").read_text(encoding="utf-8")
+        html = (ROOT / "index.html").read_text(encoding="utf-8")
+        self.assertNotIn("Fuzzy search", html)
+        self.assertIn("STOP_WORDS", script)
+        for word in ("a", "an", "the", "for", "and", "nor", "but", "or", "yet", "so"):
+            self.assertIn(f'"{word}"', script)
+        self.assertIn("normalizeSearchText", script)
+        self.assertIn('trimmed.startsWith(\'"\')', script)
+        self.assertIn('trimmed.endsWith(\'"\')', script)
+        self.assertIn(".includes(searchTerm)", script)
+
     def test_empty_library_shows_example_games_in_frontend(self):
         script = (ROOT / "app.js").read_text(encoding="utf-8")
         for title in ("Doom", "Dune 2", "Goblins 3"):

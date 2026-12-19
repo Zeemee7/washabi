@@ -1,3 +1,9 @@
+> **Obsolete:** Superseded by
+> [0037 — Normalized title search with stop words and quoted phrases](../0037-normalized-title-search.md).
+> The requirements replaced fuzzy subsequence matching with case-insensitive
+> title matching that only considers letters and digits and ignores articles
+> and coordinating conjunctions unless quoted.
+
 # 0004 — Client-side fuzzy title search
 
 ## Context
@@ -35,4 +41,4 @@ requirement.
 > **Update:** The library may now contain up to 5000 games. Search stays
 > client-side because filtering an in-memory list is cheap; rendering of
 > results is incremental and debounced (see
-> [0014 — Incremental game card rendering](0014-incremental-game-card-rendering.md)).
+> [0014 — Incremental game card rendering](../0014-incremental-game-card-rendering.md)).

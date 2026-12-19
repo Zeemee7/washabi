@@ -104,7 +104,7 @@ Browser
   └── static site (index.html, styles.css, app.js, assets/)
         ├── fetches data/games.json (404 or empty library -> marked example games)
         ├── renders cards with lazy thumbnails, release year, source libraries
-        ├── fuzzy title search, live count, example/empty/error states
+        ├── normalized title search, live count, example/empty/error states
         └── relative image paths resolved against data/games.json URL
 ```
 
@@ -122,10 +122,13 @@ Browser
   description. Thumbnail paths are resolved relative to the `games.json` URL;
   missing images or load errors fall back to `assets/thumbnail-placeholder.svg`.
   A status message reports loading and fetch errors.
-- **Search:** a labeled search input filters the in-memory game list by title
-  using case-insensitive subsequence (fuzzy) matching, with rendering
-  debounced by 100ms. The count shows the number of visible games, and an
-  empty-state message appears when no titles match.
+- **Search:** a labeled search input filters the in-memory game list by title,
+  with rendering debounced by 100ms. Titles and search terms are lowercased and
+  reduced to Unicode letters and digits. Unquoted search terms drop English
+  articles (`a`, `an`, `the`) and coordinating conjunctions (`for`, `and`,
+  `nor`, `but`, `or`, `yet`, `so`); quoted terms keep them. A game matches when
+  its normalized title contains the normalized term. The count shows the number
+  of visible games, and an empty-state message appears when no titles match.
 - **Accessibility:** semantic landmarks (`header`, `main`, `footer`), `h1`–`h3`
   heading hierarchy, live status/count announcements, native focus support,
   meaningful image fallbacks, and `prefers-reduced-motion` handling.
@@ -323,7 +326,8 @@ Browser
 ## Testing
 
 - `tests/test_app.py` verifies page/static assets without authentication, the
-  example-game frontend setup with source libraries, that library data is
+  example-game frontend setup with source libraries, normalized title search
+  with stop words and quoted phrases, that library data is
   git-ignored/untracked, and (when a generated library is present) the library
   schema and served local thumbnails.
 - `tests/test_server.py` starts `scripts/server.py` against a temporary data
@@ -355,7 +359,7 @@ Browser
 - [0001 — Static web app without a framework](decisions/0001-static-web-app-without-framework.md)
 - [0002 — JSON file as game data source](decisions/0002-json-file-as-data-source.md)
 - [0003 — No authentication for a single user](decisions/0003-no-authentication.md)
-- [0004 — Client-side fuzzy title search](decisions/0004-client-side-fuzzy-title-search.md)
+- [0004 — Client-side fuzzy title search (obsolete)](decisions/obsolete/0004-client-side-fuzzy-title-search.md)
 - [0005 — Retro terminal design and gamer-oriented language (obsolete)](decisions/obsolete/0005-retro-terminal-design-for-nerdy-gamers.md)
 - [0006 — Dependabot for dependency updates](decisions/0006-dependabot-for-dependency-updates.md)
 - [0007 — Playnite sync via offline JSON export (obsolete)](decisions/obsolete/0007-playnite-sync-via-offline-json-export.md)
@@ -388,3 +392,4 @@ Browser
 - [0034 — Local Playnite plugin install script](decisions/0034-local-playnite-plugin-install-script.md)
 - [0035 — Playnite-native logging and notifications](decisions/0035-playnite-native-logging-and-notifications.md)
 - [0036 — Playnite status bar progress via the main view model](decisions/0036-playnite-status-bar-progress.md)
+- [0037 — Normalized title search with stop words and quoted phrases](decisions/0037-normalized-title-search.md)
