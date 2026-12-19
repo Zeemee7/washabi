@@ -68,4 +68,5 @@ the HTTP sync endpoint is protected by a shared token.
   - [Game metadata schema with release year and source libraries](docs/decisions/0031-game-metadata-schema.md)
   - [Use DuplicateHider results for duplicates and hidden games](docs/decisions/0032-duplicatehider-source-merging.md)
   - [Metadata fingerprint for incremental updates](docs/decisions/0033-metadata-fingerprint-for-incremental-updates.md)
+  - [Local Playnite plugin install script](docs/decisions/0034-local-playnite-plugin-install-script.md)
 - [Requirements](requirements.md)

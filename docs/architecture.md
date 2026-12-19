@@ -32,8 +32,9 @@ games.
   is a prerequisite: it groups duplicate copies across libraries and hides all
   but one copy.
 - **Single user (developer machine)** — runs `scripts/server.py` locally,
-  `scripts/sync_playnite.py` manually if needed, and `scripts/release.sh` to
-  create and push a release version tag.
+  `scripts/sync_playnite.py` manually if needed, `scripts/release.sh` to
+  create and push a release version tag, and `scripts/install_plugin.py` to
+  install the latest released Playnite plugin locally.
 - **GitHub / GitHub Actions** — repository host, CI (tests), Docker image
   publisher, and release publisher (GitHub Releases with the versioned Playnite
   plugin; tag-triggered release workflow).
@@ -275,6 +276,14 @@ Browser
   file/informational version, packages it with `extension.yaml`, `logo.png`,
   and `Washabi.Playnite.dll`, retags the commit-SHA Docker image with the
   release version, and creates a GitHub release with the plugin zip attached.
+- **Local Playnite plugin install:** `scripts/install_plugin.py` uses the
+  authenticated GitHub CLI (`gh release download`) to fetch the latest GitHub
+  release's `washabi-playnite-plugin-<version>.zip`, validates and extracts
+  it into a staging directory, and atomically replaces all files in
+  `/mnt/c/Users/simon/AppData/Roaming/Playnite/Extensions/washabi-playnite-plugin`
+  (overridable with `--target`). Playnite must be closed while installing
+  because it locks the plugin DLL; a locked target leaves the existing
+  installation untouched and reports an actionable error.
 - **Local development:** run `WASHABI_SYNC_TOKEN=<token> python3
   scripts/server.py` (serves <http://localhost:8000>) or build/run the
   container; the Playnite plugin builds with `dotnet build
@@ -328,6 +337,10 @@ Browser
   Dockerfile volume, and publish/release workflows.
 - `tests/test_release.py` verifies release version validation, manifest
   stamping, and `scripts/release.sh`.
+- `tests/test_install_plugin.py` verifies the default install target, GitHub
+  CLI download invocation and error handling, safe extraction, full
+  replacement of the target directory, and downloading/installing the latest
+  release with a fake `gh` runner.
 
 ## Relationships to decisions
 
@@ -364,3 +377,4 @@ Browser
 - [0031 — Game metadata schema with release year and source libraries](decisions/0031-game-metadata-schema.md)
 - [0032 — Use DuplicateHider results for duplicates and hidden games](decisions/0032-duplicatehider-source-merging.md)
 - [0033 — Metadata fingerprint for incremental updates](decisions/0033-metadata-fingerprint-for-incremental-updates.md)
+- [0034 — Local Playnite plugin install script](decisions/0034-local-playnite-plugin-install-script.md)

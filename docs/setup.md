@@ -32,12 +32,26 @@ canonical game. Hidden games are removed from Washabi, and only new,
 incomplete, or changed games are transferred.
 
 The `playnite/` folder is a C# `GenericPlugin` project (targeting .NET
-Framework 4.6.2 with `PlayniteSDK`). To install or update it:
+Framework 4.6.2 with `PlayniteSDK`). To install or update the latest release
+on the dev machine, run:
 
-1. Download `washabi-playnite-plugin-<version>.zip` from the latest
-   [GitHub release](https://github.com/Zeemee7/washabi/releases) (the
-   extension version corresponds to the release version), or build it
-   locally with the .NET SDK:
+```sh
+scripts/install_plugin.py
+```
+
+The script uses the authenticated GitHub CLI (`gh`) to fetch
+`washabi-playnite-plugin-<version>.zip` from the latest
+[GitHub release](https://github.com/Zeemee7/washabi/releases) (the extension
+version corresponds to the release version), extracts it, and replaces all
+files in
+`/mnt/c/Users/simon/AppData/Roaming/Playnite/Extensions/washabi-playnite-plugin`.
+Run `gh auth login` first if `gh` is not authenticated. Close Playnite before
+running the script because it locks the installed plugin DLL. Use `--target
+<directory>` to install into a different Playnite extensions directory.
+
+Alternatively, follow these manual steps:
+
+1. Download the release zip or build the plugin locally with the .NET SDK:
 
    ```sh
    dotnet build playnite/Washabi.Playnite.csproj --configuration Release
@@ -46,8 +60,8 @@ Framework 4.6.2 with `PlayniteSDK`). To install or update it:
 2. Extract the release zip, or copy `extension.yaml`, `logo.png`, and
    `Washabi.Playnite.dll` from `playnite/bin/Release/net462/` into Playnite's
    extensions directory (Playnite provides `Playnite.SDK.dll` itself):
-   - Portable Playnite: `<Playnite folder>/Extensions/washabi-exporter/`
-   - Installed Playnite: `%AppData%\Playnite\Extensions\washabi-exporter/`
+   - Portable Playnite: `<Playnite folder>/Extensions/washabi-playnite-plugin/`
+   - Installed Playnite: `%AppData%\Playnite\Extensions\washabi-playnite-plugin/`
 
 3. Restart Playnite and open the plugin's settings in Playnite (via the
    extension's settings entry in Playnite's Extensions/Settings UI). Enter the
