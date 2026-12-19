@@ -1,6 +1,7 @@
 Id: washabi-exporter
-Name: Washabi Library Sync
-Author: Washabi
+Name: Washabi Sync
+Author: Simon Erhardt
 Version: 3.0
 Module: Washabi.Playnite.dll
 Type: GenericPlugin
+Icon: logo.png

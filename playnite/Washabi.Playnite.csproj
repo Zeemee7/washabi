@@ -6,6 +6,8 @@
     <RootNamespace>Washabi.Playnite</RootNamespace>
     <LangVersion>7.3</LangVersion>
     <UseWPF>true</UseWPF>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <NoWarn>$(NoWarn);7035</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
@@ -19,6 +21,9 @@
 
   <ItemGroup>
     <None Include="extension.yaml">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Include="logo.png">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>

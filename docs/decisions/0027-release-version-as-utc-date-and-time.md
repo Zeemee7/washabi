@@ -34,3 +34,7 @@ zip filename, assembly informational version, and stamped `extension.yaml`
 version. `scripts/plugin_release.py` validates the
 `YYYYMMDD.HHMMSS.0.0` format (including a valid calendar date and time) and
 writes the same value into the Playnite manifest.
+
+> **Update:** The same release version is also stamped into the Playnite DLL's
+> file version and informational version during the release build; see
+> [0030 — Release version in the Playnite DLL file version](0030-playnite-dll-file-version.md).

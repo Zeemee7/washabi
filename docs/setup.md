@@ -36,33 +36,27 @@ Framework 4.6.2 with `PlayniteSDK`). To install or update it:
    dotnet build playnite/Washabi.Playnite.csproj --configuration Release
    ```
 
-2. Extract the release zip, or copy `extension.yaml` and
+2. Extract the release zip, or copy `extension.yaml`, `logo.png`, and
    `Washabi.Playnite.dll` from `playnite/bin/Release/net462/` into Playnite's
    extensions directory (Playnite provides `Playnite.SDK.dll` itself):
    - Portable Playnite: `<Playnite folder>/Extensions/washabi-exporter/`
    - Installed Playnite: `%AppData%\Playnite\Extensions\washabi-exporter/`
 
-3. Create `config.json` in the plugin's user data directory — for installed
-   Playnite `%AppData%\Playnite\ExtensionsData\a6084ec8-32aa-44ea-b226-634e2058a5b6\config.json`
-   (portable: the Playnite data folder's `ExtensionsData\a6084ec8-32aa-44ea-b226-634e2058a5b6\`)
-   — with the Washabi server URL and the shared sync token (see
-   `playnite/config.example.json`):
+3. Restart Playnite and open the plugin's settings in Playnite (via the
+   extension's settings entry in Playnite's Extensions/Settings UI). Enter the
+   Washabi server URL and the shared sync token, and save:
+   - **Server URL**: defaults to `https://games.simon-erhardt.de`; use
+     `http://localhost:8000` to sync to a locally running server. Must be an
+     absolute `http://` or `https://` URL.
+   - **Sync token**: must match the server's `WASHABI_SYNC_TOKEN`.
 
-   ```json
-   {
-     "serverUrl": "https://games.simon-erhardt.de",
-     "syncToken": "replace_me"
-   }
-   ```
-
-   Use `http://localhost:8000` as `serverUrl` to sync to a locally running
-   server, or `https://games.simon-erhardt.de` for the deployed one. The
-   `syncToken` must match the server's `WASHABI_SYNC_TOKEN`. If `serverUrl` is
-   omitted it defaults to `https://games.simon-erhardt.de`; `url` and `token`
-   are accepted as aliases. A `config.json` next to the plugin DLL is also
-   accepted as a legacy fallback; the user data directory is preferred because
-   Playnite replaces extension folders on updates.
-4. Restart Playnite. On every `OnLibraryUpdated` event (after libraries and
+   Existing `config.json` settings with `serverUrl`/`syncToken` in the plugin
+   user data directory (`%AppData%\Playnite\ExtensionsData\a6084ec8-32aa-44ea-b226-634e2058a5b6\config.json`,
+   or the comparable portable data folder) are loaded automatically; a
+   `config.json` next to the plugin DLL is also read once as a legacy fallback
+   (with `url` and `token` accepted as aliases), and the settings are then
+   persisted through Playnite's plugin settings API.
+4. On every `OnLibraryUpdated` event (after libraries and
    metadata providers finish updating), the plugin fetches the current library
    identities, uploads only missing games in batches of 25 as zips of
    `playnite-export.json` and `thumbnails/` to `<serverUrl>/api/sync/games`
@@ -73,9 +67,7 @@ Framework 4.6.2 with `PlayniteSDK`). To install or update it:
    are left untouched. No user interaction is required. Failures are logged to
    `sync.log` in the plugin's user data directory.
 
-The Extensions menu also offers **Sync library to Washabi** (manual push) and
-**Export library for Washabi** (writes a JSON file plus `thumbnails/` for the
-offline CLI).
+The Extensions menu also offers **Sync library to Washabi** (manual push).
 
 ### HTTP sync API
 
@@ -142,7 +134,9 @@ from the current UTC date and time in the `Major.Minor.Build.Revision` scheme
 2026-12-18 23:00:55 UTC), and pushes a tag with that version. The tag push
 triggers `.github/workflows/release.yml`, which validates the release version
 and that its commit is on `main`, runs the tests, stamps the same version into
-the Playnite plugin manifest, builds and packages the plugin, tags the
+the Playnite plugin manifest, builds the plugin with the release version as
+its DLL file version and informational version, packages the plugin
+(`extension.yaml`, `logo.png`, `Washabi.Playnite.dll`), tags the
 commit's Docker image with the release version, and creates a GitHub release
 with generated notes and the plugin zip attached. Only create releases whose commit has already been published
 successfully by the `Publish` workflow (the release workflow waits for the

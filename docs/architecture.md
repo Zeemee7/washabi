@@ -129,13 +129,16 @@ Browser
 
 ### Playnite synchronization
 
-- **Playnite plugin:** `playnite/` is a C# `GenericPlugin` targeting .NET
+- **Playnite plugin:** `playnite/` is the C# `GenericPlugin` "Washabi Sync"
+  (author "Simon Erhardt", wasabi-root logo `logo.png`) targeting .NET
   Framework 4.6.2 (`Washabi.Playnite.csproj`, `PlayniteSDK` 6.20.0,
-  `extension.yaml` with `Type: GenericPlugin` and `Module:
-  Washabi.Playnite.dll`). It adds two Extensions menu items ("Sync library to
-  Washabi", "Export library for Washabi") and overrides `OnLibraryUpdated`,
-  which Playnite calls automatically after all library plugins finish updating
-  and fetching metadata.
+  `extension.yaml` with `Type: GenericPlugin`, `Module:
+  Washabi.Playnite.dll`, and `Icon: logo.png`). It adds the Extensions menu
+  item "Sync library to Washabi" and overrides `OnLibraryUpdated`, which
+  Playnite calls automatically after all library plugins finish updating and
+  fetching metadata. It implements Playnite's plugin settings API
+  (`HasSettings`, `GetSettings`, `GetSettingsView`) with a standard settings
+  view for the server URL and sync token.
 - **Automatic flow:** `OnLibraryUpdated` runs the sync in the background. The
   plugin first fetches existing library identities via `GET
   <serverUrl>/api/sync/library`, matches Playnite games by Playnite GUID
@@ -152,12 +155,14 @@ Browser
   <serverUrl>/api/sync/reconcile` so the server removes games no longer in
   Playnite. Every request uses `Authorization: Bearer <syncToken>`.
   Configuration (`serverUrl`, default `https://games.simon-erhardt.de`;
-  `syncToken`, also accepts `token` as an alias) is read from `config.json` in
-  the plugin's user data directory (`GetPluginUserDataPath()`), with a
-  fallback next to the plugin DLL. Failures are logged to `sync.log` in the
-  plugin user data directory and via Playnite's logger, and never block
-  Playnite with dialogs. There is no GitHub credential or GitHub API
-  dependency in the plugin.
+  `syncToken`) is edited in Playnite's standard plugin settings UI and
+  persisted through `LoadPluginSettings` / `SavePluginSettings` in the plugin's
+  user data directory. Existing `config.json` files with those keys load
+  automatically, and a legacy `config.json` next to the plugin DLL (also
+  accepting `url` and `token` aliases) is read once as a migration fallback.
+  Failures are logged to `sync.log` in the plugin's user data directory and
+  via Playnite's logger, and never block Playnite with dialogs. There is no
+  GitHub credential or GitHub API dependency in the plugin.
 - **HTTP server:** `scripts/server.py` serves the frontend from the repository
   root (frontend files, `assets/`, and the data directory only; no directory
   listings) and exposes `GET /api/health` plus the sync API. All sync endpoints
@@ -247,9 +252,11 @@ Browser
   `20261218.230055.0.0`), and pushes it.
   `.github/workflows/release.yml` triggers on those tags, validates the
   release version and that the tagged commit is on `main`, runs tests, stamps
-  the same version into the Playnite plugin manifest, builds and packages it
-  with `extension.yaml` and `Washabi.Playnite.dll` (Playnite provides
-  `Playnite.SDK.dll`),
+  the same version into the Playnite plugin manifest, builds the plugin with
+  the release version as its DLL file version and informational version
+  (`AssemblyVersion` stays `1.0.0.0` because CLR assembly versions are limited
+  to 16-bit components), and packages it with `extension.yaml`, `logo.png`,
+  and `Washabi.Playnite.dll` (Playnite provides `Playnite.SDK.dll`),
   retags the commit-SHA Docker image with the release version, and creates a
   GitHub release with the plugin zip attached via `gh release create`. Both
   workflows use the workflow `GITHUB_TOKEN`; no deployment secrets are stored
@@ -273,10 +280,10 @@ Browser
   readable over the internet.
 - The sync endpoint is write access and requires `Authorization: Bearer
   <WASHABI_SYNC_TOKEN>` with a constant-time comparison; when the environment
-  variable is unset, sync is disabled (503). The token is stored only in the
-  local Playnite plugin `config.json` (plugin user data directory, or legacy
-  location next to the plugin DLL) and in the deployment's environment, over
-  HTTPS on the public host.
+  variable is unset, sync is disabled (503). The token is stored in the local
+  Playnite plugin settings (Playnite's persisted plugin configuration in the
+  plugin user data directory) and in the deployment's environment, over HTTPS
+  on the public host.
 - The image publishing workflow uses the ephemeral `GITHUB_TOKEN` with
   `packages: write`; no long-lived deploy key or server credential is stored
   in the repository. Access control for pulling the published image is
@@ -308,14 +315,16 @@ Browser
   and placeholder fallback, stale thumbnail cleanup, duplicate slugs, atomic
   failure on invalid input, and the CLI report.
 - `tests/test_plugin.py` verifies the Playnite manifest declares a
-  `GenericPlugin` DLL with a valid .NET version, no PowerShell script extension
-  remains, the C# project references `PlayniteSDK`, `OnLibraryUpdated`, and
-  compression support, the plugin exports Playnite IDs, fetches library
-  identities, uploads zipped batches over HTTP, reconciles identities, the
-  example config has `serverUrl` and `syncToken`, the Dockerfile runs the
-  server with a data volume, and the publish/release workflows publish the
-  commit-SHA image, tag-triggered release, plugin zip, release version image
-  tag, and GitHub release.
+  `GenericPlugin` DLL with a valid .NET version and the required name, author,
+  and PNG logo, no PowerShell script extension remains, the plugin provides
+  Playnite settings UI with persistence and validation, the C# project
+  references `PlayniteSDK`, `OnLibraryUpdated`, and compression support, the
+  plugin exports Playnite IDs, fetches library identities, uploads zipped
+  batches over HTTP, reconciles identities, the example config has
+  `serverUrl` and `syncToken`, the Dockerfile runs the server with a data
+  volume, and the publish/release workflows publish the commit-SHA image,
+  tag-triggered release, release-versioned plugin zip (including logo and DLL
+  file version stamping), release version image tag, and GitHub release.
 - `tests/test_release.py` verifies release version validation, numeric
   Playnite version mapping, manifest stamping, and that `scripts/release.sh`
   pushes a valid release version tag on the remote `main` HEAD.
@@ -349,3 +358,6 @@ Browser
 - [0025 — Stable Playnite game identity for incremental sync](decisions/0025-stable-playnite-game-identity.md)
 - [0026 — Release versions without source or build references (obsolete)](decisions/obsolete/0026-release-versions-without-source-or-build-references.md)
 - [0027 — Release version as UTC date and time](decisions/0027-release-version-as-utc-date-and-time.md)
+- [0028 — Configure the Playnite plugin in Playnite's settings UI](decisions/0028-playnite-plugin-settings-in-playnite-ui.md)
+- [0029 — Playnite plugin branding and shared project logo](decisions/0029-playnite-plugin-branding-and-logo.md)
+- [0030 — Release version in the Playnite DLL file version](decisions/0030-playnite-dll-file-version.md)

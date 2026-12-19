@@ -10,7 +10,8 @@ Each game has a title, description, and thumbnail. No game list or metadata
 is stored in the repository; until the library is synchronized, the page shows
 three marked example games (Doom, Dune 2, Goblins 3). The library is synchronized
 automatically from the user's [Playnite](https://github.com/JosefNemec/Playnite)
-library by a small C# Playnite plugin that sends only missing games over HTTP
+library by the C# Playnite plugin **Washabi Sync**, configured in Playnite's
+standard settings UI, which sends only missing games over HTTP
 in incremental, resumable batches to the Washabi server, whether it runs
 locally or at `games.simon-erhardt.de`, and reconciles removed games. The
 server stores the library in a persistent data volume. Releases are triggered
@@ -56,4 +57,7 @@ the HTTP sync endpoint is protected by a shared token.
   - [Stable Playnite game identity for incremental sync](docs/decisions/0025-stable-playnite-game-identity.md)
   - [Release versions without source or build references (obsolete)](docs/decisions/obsolete/0026-release-versions-without-source-or-build-references.md)
   - [Release version as UTC date and time](docs/decisions/0027-release-version-as-utc-date-and-time.md)
+  - [Configure the Playnite plugin in Playnite's settings UI](docs/decisions/0028-playnite-plugin-settings-in-playnite-ui.md)
+  - [Playnite plugin branding and shared project logo](docs/decisions/0029-playnite-plugin-branding-and-logo.md)
+  - [Release version in the Playnite DLL file version](docs/decisions/0030-playnite-dll-file-version.md)
 - [Requirements](requirements.md)

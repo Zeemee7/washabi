@@ -58,6 +58,7 @@ jobs:
           set -euo pipefail
           dotnet build playnite/Washabi.Playnite.csproj \
             --configuration Release \
+            -p:FileVersion="$GITHUB_REF_NAME" \
             -p:InformationalVersion="$GITHUB_REF_NAME"
 
       - name: Package Playnite plugin
@@ -67,7 +68,7 @@ jobs:
           (
             cd playnite/bin/Release/net462
             zip -j "$GITHUB_WORKSPACE/dist/washabi-playnite-plugin-$GITHUB_REF_NAME.zip" \
-              extension.yaml Washabi.Playnite.dll
+              extension.yaml logo.png Washabi.Playnite.dll
           )
 
       - name: Set up Docker Buildx

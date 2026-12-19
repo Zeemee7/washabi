@@ -51,27 +51,6 @@ namespace Washabi.Playnite
             };
         }
 
-        public void CopyExportTo(ExportBundle bundle, string targetPath)
-        {
-            var targetDirectory = Path.GetDirectoryName(targetPath) ?? ".";
-            var targetThumbnailDirectory = Path.Combine(targetDirectory, "thumbnails");
-
-            if (bundle.GameCount > 0)
-            {
-                Directory.CreateDirectory(targetThumbnailDirectory);
-                foreach (var thumbnailPath in Directory.GetFiles(bundle.ThumbnailDirectory))
-                {
-                    File.Copy(
-                        thumbnailPath,
-                        Path.Combine(targetThumbnailDirectory, Path.GetFileName(thumbnailPath)),
-                        true
-                    );
-                }
-            }
-
-            File.Copy(bundle.ExportPath, targetPath, true);
-        }
-
         private PlayniteExportGame ExportGame(Game game, string thumbnailDirectory)
         {
             var genres = new List<string>();

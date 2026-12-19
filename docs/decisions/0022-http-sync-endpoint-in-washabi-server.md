@@ -65,3 +65,7 @@ across container replacements.
 > [0024 — Incremental, resumable Playnite synchronization](0024-incremental-resumable-playnite-sync.md).
 > The HTTP sync endpoint, shared token protection, and persistent data volume
 > decisions above remain in effect.
+>
+> **Update:** The same `serverUrl` and `syncToken` settings are now edited in
+> Playnite's plugin settings UI; see
+> [0028 — Configure the Playnite plugin in Playnite's settings UI](0028-playnite-plugin-settings-in-playnite-ui.md).

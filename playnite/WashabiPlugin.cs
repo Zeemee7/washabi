@@ -5,6 +5,7 @@ using System.IO.Compression;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using System.Windows.Controls;
 using Playnite.SDK;
 using Playnite.SDK.Data;
 using Playnite.SDK.Events;
@@ -15,16 +16,21 @@ namespace Washabi.Playnite
 {
     public class WashabiPlugin : GenericPlugin
     {
-        private const string DefaultServerUrl = "https://games.simon-erhardt.de";
         private const int UploadBatchSize = 25;
 
         private readonly ILogger logger;
+        private readonly WashabiSettings settings;
 
         public override Guid Id { get; } = Guid.Parse("a6084ec8-32aa-44ea-b226-634e2058a5b6");
 
         public WashabiPlugin(IPlayniteAPI api) : base(api)
         {
             logger = LogManager.GetLogger();
+            settings = new WashabiSettings(this);
+            Properties = new GenericPluginProperties
+            {
+                HasSettings = true
+            };
         }
 
         public override void OnLibraryUpdated(OnLibraryUpdatedEventArgs args)
@@ -40,24 +46,16 @@ namespace Washabi.Playnite
                 MenuSection = "@",
                 Action = _ => Task.Run(() => SyncLibraryAsync(true))
             };
-
-            yield return new MainMenuItem
-            {
-                Description = "Export library for Washabi",
-                MenuSection = "@",
-                Action = _ => StartExport()
-            };
         }
 
-        private void StartExport()
+        public override ISettings GetSettings(bool firstRunSettings)
         {
-            var targetPath = PlayniteApi.Dialogs.SaveFile("JSON|*.json");
-            if (string.IsNullOrEmpty(targetPath))
-            {
-                return;
-            }
+            return settings;
+        }
 
-            Task.Run(() => ExportLibrary(targetPath));
+        public override UserControl GetSettingsView(bool firstRunSettings)
+        {
+            return new WashabiSettingsView();
         }
 
         private async Task SyncLibraryAsync(bool showResult)
@@ -65,9 +63,16 @@ namespace Washabi.Playnite
             var tempDirectory = CreateTempDirectory();
             try
             {
-                var config = LoadConfig();
-                var serverUrl = config.GetServerUrl();
-                using (var client = new WashabiClient(serverUrl, config.GetToken().Trim()))
+                var serverUrl = settings.GetServerUrl();
+                var token = settings.GetToken();
+                if (string.IsNullOrWhiteSpace(token))
+                {
+                    throw new InvalidOperationException(
+                        "Sync token is not configured. Configure it in Playnite's settings for Washabi Sync."
+                    );
+                }
+
+                using (var client = new WashabiClient(serverUrl, token))
                 {
                     var snapshot = await client
                         .GetLibraryAsync()
@@ -180,65 +185,6 @@ namespace Washabi.Playnite
         private static string NormalizeTitle(string title)
         {
             return Regex.Replace(title ?? string.Empty, @"\s+", " ").Trim().ToLowerInvariant();
-        }
-
-        private void ExportLibrary(string targetPath)
-        {
-            var tempDirectory = CreateTempDirectory();
-            try
-            {
-                Directory.CreateDirectory(tempDirectory);
-                var exporter = new LibraryExporter(PlayniteApi, logger);
-                var bundle = exporter.BuildBundle(tempDirectory);
-                exporter.CopyExportTo(bundle, targetPath);
-
-                var message = string.Format("Exported {0} games for Washabi.", bundle.GameCount);
-                Log(message, null);
-                ShowMessage(message);
-            }
-            catch (Exception ex)
-            {
-                Log("Export failed: " + ex.Message, ex);
-                ShowMessage("Washabi export failed: " + ex.Message);
-            }
-            finally
-            {
-                DeleteTempDirectory(tempDirectory);
-            }
-        }
-
-        private WashabiConfig LoadConfig()
-        {
-            var userConfigPath = Path.Combine(GetPluginUserDataPath(), "config.json");
-            var legacyConfigPath = Path.Combine(
-                Path.GetDirectoryName(typeof(WashabiPlugin).Assembly.Location),
-                "config.json"
-            );
-            var configPath = File.Exists(userConfigPath) ? userConfigPath : legacyConfigPath;
-            if (!File.Exists(configPath))
-            {
-                throw new InvalidOperationException(
-                    "Missing config.json in " + Path.GetDirectoryName(userConfigPath) + "."
-                );
-            }
-
-            var config = Serialization.FromJson<WashabiConfig>(
-                File.ReadAllText(configPath, Encoding.UTF8)
-            );
-            if (config == null)
-            {
-                throw new InvalidOperationException("config.json is empty.");
-            }
-
-            if (string.IsNullOrWhiteSpace(config.GetToken()))
-            {
-                throw new InvalidOperationException("config.json must contain syncToken.");
-            }
-
-            config.ServerUrl = string.IsNullOrWhiteSpace(config.GetServerUrl())
-                ? DefaultServerUrl
-                : config.GetServerUrl().Trim();
-            return config;
         }
 
         private void ShowMessage(string message)

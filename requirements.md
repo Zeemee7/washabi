@@ -28,12 +28,17 @@
 - The synchronization is incremental, only games that are not part of Washabi's game library are transferred from Playnite to Washabi.
 - If the synchronization is cancelled, already transferred games should not be required to transfer again later.
 - The synchronization is possible via HTTP, no matter how/where the game library runs (e.g. locally or on `simon-erhardt.de`).
-- If a Playnite extension is part of the project, it is a plugin, not a script (see the [Playnite extension introduction](https://api.playnite.link/docs/tutorials/extensions/intro.html) for a reasoning.
+- If a Playnite extension is part of the project:
+  - It is a plugin, not a script (see the [Playnite extension introduction](https://api.playnite.link/docs/tutorials/extensions/intro.html) for a reasoning).
+  - The plugin's name is "Washabi Sync".
+  - The plugin's logo is the same as the project logo.
+  - The plugin's author is "Simon Erhardt".
+  - All configuration for the extension can be made in the respective settings UI in Playnite (at the most common place a user would expect it).
 
 ## Deployment
 - There is a release script that can be run on the developer machine. It creates a release version with `Major.Minor.Build.Revision` scheme, using the UTC date as major (`YYYYMMDD`), the UTC time as minor (`HHMMSS`), and `0` as build and revision, for example `20261218.230055.0.0` for a version created on 2026-12-18 23:00:55 UTC. It adds a tag on the latest commit on `main` using that version number. Everytime such a tag is pushed, a GitHub release is created. On the release page, all release artifacts can be downloaded.
 - If the project consists of a server part, it is deployed as a Docker image to GitHub. Docker images associated to a certain release are tagged with the release version.
-- If the project consists of a Playnite extension, it is added as a release artifact. The extension's version corresponds to the release version.
+- If the project consists of a Playnite extension, it is added as a release artifact. The extension's version and DLL file version correspond to the release version.
 
 ## Security
 - There is one single user.

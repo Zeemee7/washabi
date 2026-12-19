@@ -25,6 +25,29 @@ class PlaynitePluginTestCase(unittest.TestCase):
         self.assertEqual(manifest["Type"], "GenericPlugin")
         self.assertTrue(manifest["Module"].endswith(".dll"))
         self.assertRegex(manifest["Version"], r"^\d+(\.\d+){1,3}$")
+        self.assertEqual(manifest["Name"], "Washabi Sync")
+        self.assertEqual(manifest["Author"], "Simon Erhardt")
+        self.assertEqual(manifest["Icon"], "logo.png")
+
+    def test_plugin_logo_is_a_png(self):
+        logo = (PLUGIN_DIR / "logo.png").read_bytes()
+        self.assertTrue(logo.startswith(b"\x89PNG\r\n\x1a\n"))
+
+    def test_plugin_provides_settings_in_playnite_ui(self):
+        plugin = (PLUGIN_DIR / "WashabiPlugin.cs").read_text(encoding="utf-8")
+        settings = (PLUGIN_DIR / "WashabiSettings.cs").read_text(encoding="utf-8")
+        view = (PLUGIN_DIR / "WashabiSettingsView.cs").read_text(encoding="utf-8")
+        project = (PLUGIN_DIR / "Washabi.Playnite.csproj").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("HasSettings = true", plugin)
+        self.assertIn("GetSettings", plugin)
+        self.assertIn("GetSettingsView", plugin)
+        self.assertIn("LoadPluginSettings", settings)
+        self.assertIn("SavePluginSettings", settings)
+        self.assertIn("ISettings", settings)
+        self.assertIn("UserControl", view)
+        self.assertIn("logo.png", project)
 
     def test_powershell_script_extension_is_removed(self):
         self.assertEqual(list(PLUGIN_DIR.glob("*.psm1")), [])
@@ -97,9 +120,11 @@ class PlaynitePluginTestCase(unittest.TestCase):
         self.assertIn("$IMAGE:$GITHUB_REF_NAME", workflow)
         for filename in (
             "extension.yaml",
+            "logo.png",
             "Washabi.Playnite.dll",
         ):
             self.assertIn(filename, workflow)
+        self.assertIn('-p:FileVersion="$GITHUB_REF_NAME"', workflow)
         self.assertNotIn("Playnite.SDK.dll", workflow)
         self.assertRegex(
             workflow,

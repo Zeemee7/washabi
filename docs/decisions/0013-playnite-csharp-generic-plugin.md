@@ -51,3 +51,11 @@ dependency with the same 4-day cool-down as the other ecosystems.
 > [0022 — HTTP sync endpoint in the Washabi server](0022-http-sync-endpoint-in-washabi-server.md).
 > The plugin type, `OnLibraryUpdated` trigger, menu actions, and config/log
 > locations remain unchanged.
+>
+> **Update:** Configuration is now edited in Playnite's standard plugin
+> settings UI instead of manual `config.json` files, and the legacy offline
+> export menu item was removed; see
+> [0028 — Configure the Playnite plugin in Playnite's settings UI](0028-playnite-plugin-settings-in-playnite-ui.md).
+> Plugin branding and the DLL file version are covered by
+> [0029](0029-playnite-plugin-branding-and-logo.md) and
+> [0030](0030-playnite-dll-file-version.md).
