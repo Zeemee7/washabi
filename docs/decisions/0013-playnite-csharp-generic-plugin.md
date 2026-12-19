@@ -59,3 +59,9 @@ dependency with the same 4-day cool-down as the other ecosystems.
 > Plugin branding and the DLL file version are covered by
 > [0029](0029-playnite-plugin-branding-and-logo.md) and
 > [0030](0030-playnite-dll-file-version.md).
+>
+> **Update:** The custom `sync.log` file was removed; the plugin now logs
+> exclusively through Playnite's standard `ILogger` and reports errors and
+> results through Playnite's notification API and status bar; see
+> [0035 — Playnite-native logging and notifications](0035-playnite-native-logging-and-notifications.md)
+> and [0036 — Playnite status bar progress via the main view model](0036-playnite-status-bar-progress.md).

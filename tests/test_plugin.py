@@ -60,6 +60,23 @@ class PlaynitePluginTestCase(unittest.TestCase):
         self.assertIn("GenericPlugin", source)
         self.assertIn("OnLibraryUpdated", source)
 
+    def test_plugin_uses_playnite_logging_notifications_and_status_bar(self):
+        plugin = (PLUGIN_DIR / "WashabiPlugin.cs").read_text(encoding="utf-8")
+        status_bar = (PLUGIN_DIR / "PlayniteStatusBar.cs").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("LogManager.GetLogger()", plugin)
+        self.assertNotIn("sync.log", plugin)
+        self.assertNotIn("File.AppendAllText", plugin)
+        self.assertIn("PlayniteApi.Notifications.Add", plugin)
+        self.assertIn("NotificationType.Error", plugin)
+        self.assertNotIn("Dialogs.", plugin)
+        self.assertNotIn("ShowMessage", plugin)
+        self.assertNotIn("ActivateGlobalProgress", plugin)
+        self.assertIn("Synced {0}/{1} games to Washabi", status_bar)
+        self.assertIn("ProgressStatus", status_bar)
+        self.assertIn("ProgressActive", status_bar)
+
     def test_config_example_has_server_url_and_sync_token(self):
         config = json.loads(
             (PLUGIN_DIR / "config.example.json").read_text(encoding="utf-8")

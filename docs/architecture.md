@@ -184,9 +184,17 @@ Browser
   `SavePluginSettings` in the plugin's user data directory; existing
   `config.json` files load automatically, and a legacy `config.json` next to
   the plugin DLL (accepting `url`/`token`) is read once as migration fallback.
-  Failures are logged to `sync.log` and Playnite's logger and never block
-  Playnite with dialogs. There is no GitHub credential or GitHub API dependency
-  in the plugin.
+  Actions are logged through Playnite's standard `ILogger` (`LogManager`), with
+  no separate log file. Errors and missing configuration appear as Playnite
+  notifications under the bell icon (stable notification IDs replace previous
+  messages; errors are cleared after a successful sync), and a successful
+  manual sync adds an informational notification. The plugin never shows
+  dialogs or popups for messages. During synchronization it shows
+  `Synced <done>/<total> games to Washabi` with a progress bar in Playnite's
+  top-panel status area by updating the main view model's progress properties
+  through reflection on the UI dispatcher; failures to update the status bar
+  are logged once and never break sync. There is no GitHub credential or
+  GitHub API dependency in the plugin.
 - **HTTP server:** `scripts/server.py` serves the frontend from the repository
   root (frontend files, `assets/`, and the data directory only; no directory
   listings) and exposes `GET /api/health` plus the sync API. All sync endpoints
@@ -378,3 +386,5 @@ Browser
 - [0032 — Use DuplicateHider results for duplicates and hidden games](decisions/0032-duplicatehider-source-merging.md)
 - [0033 — Metadata fingerprint for incremental updates](decisions/0033-metadata-fingerprint-for-incremental-updates.md)
 - [0034 — Local Playnite plugin install script](decisions/0034-local-playnite-plugin-install-script.md)
+- [0035 — Playnite-native logging and notifications](decisions/0035-playnite-native-logging-and-notifications.md)
+- [0036 — Playnite status bar progress via the main view model](decisions/0036-playnite-status-bar-progress.md)

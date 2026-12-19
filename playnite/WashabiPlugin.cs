@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
-using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows.Controls;
@@ -17,6 +16,8 @@ namespace Washabi.Playnite
     public class WashabiPlugin : GenericPlugin
     {
         private const int UploadBatchSize = 25;
+        private const string ErrorNotificationId = "washabi-sync-error";
+        private const string ResultNotificationId = "washabi-sync-result";
 
         private readonly ILogger logger;
         private readonly WashabiSettings settings;
@@ -58,9 +59,11 @@ namespace Washabi.Playnite
             return new WashabiSettingsView();
         }
 
-        private async Task SyncLibraryAsync(bool showResult)
+        private async Task SyncLibraryAsync(bool notifyResult)
         {
             var tempDirectory = CreateTempDirectory();
+            var statusBar = new PlayniteStatusBar(PlayniteApi, logger);
+            logger.Info("Starting Washabi sync.");
             try
             {
                 var serverUrl = settings.GetServerUrl();
@@ -76,6 +79,8 @@ namespace Washabi.Playnite
                 {
                     var exporter = new LibraryExporter(PlayniteApi, logger);
                     var preparedGames = exporter.PrepareGames();
+                    var total = preparedGames.Count;
+                    statusBar.ShowProgress(0, total);
                     var snapshot = await client
                         .GetLibraryAsync()
                         .ConfigureAwait(false);
@@ -159,8 +164,12 @@ namespace Washabi.Playnite
                         }
                     }
 
+                    var alreadySynced = total - gamesToUpload.Count;
+                    statusBar.ShowProgress(alreadySynced, total);
+
                     var addedCount = 0;
                     var updatedCount = 0;
+                    var uploadedCount = 0;
                     for (var offset = 0; offset < gamesToUpload.Count; offset += UploadBatchSize)
                     {
                         var batch = gamesToUpload.GetRange(
@@ -194,43 +203,57 @@ namespace Washabi.Playnite
                         {
                             updatedCount += addResult.Updated.Count;
                         }
+                        uploadedCount += batch.Count;
+                        logger.Info(
+                            string.Format(
+                                "Uploaded {0}/{1} games to {2}.",
+                                uploadedCount,
+                                gamesToUpload.Count,
+                                serverUrl
+                            )
+                        );
+                        statusBar.ShowProgress(alreadySynced + uploadedCount, total);
                     }
 
                     var result = await client
                         .SendReconcileAsync(identities)
                         .ConfigureAwait(false);
-                    var total = result != null ? result.Total : identities.Count;
+                    var reconciledTotal = result != null ? result.Total : identities.Count;
+                    statusBar.ShowProgress(reconciledTotal, reconciledTotal);
                     var changes = addedCount + updatedCount;
                     var message = changes > 0
                         ? string.Format(
                             "Synchronized {0} games with {1} ({2} added, {3} updated).",
-                            total,
+                            reconciledTotal,
                             serverUrl,
                             addedCount,
                             updatedCount
                         )
                         : string.Format(
                             "Synchronized {0} games with {1}.",
-                            total,
+                            reconciledTotal,
                             serverUrl
                         );
-                    Log(message, null);
-                    if (showResult)
+                    logger.Info(message);
+                    ClearErrorNotification();
+                    if (notifyResult)
                     {
-                        ShowMessage(message);
+                        Notify(ResultNotificationId, message, NotificationType.Info);
                     }
                 }
             }
             catch (Exception ex)
             {
-                Log("Sync failed: " + ex.Message, ex);
-                if (showResult)
-                {
-                    ShowMessage("Washabi sync failed: " + ex.Message);
-                }
+                logger.Error(ex, "Washabi sync failed.");
+                Notify(
+                    ErrorNotificationId,
+                    "Washabi sync failed: " + ex.Message,
+                    NotificationType.Error
+                );
             }
             finally
             {
+                statusBar.Hide();
                 DeleteTempDirectory(tempDirectory);
             }
         }
@@ -240,37 +263,28 @@ namespace Washabi.Playnite
             return Regex.Replace(title ?? string.Empty, @"\s+", " ").Trim().ToLowerInvariant();
         }
 
-        private void ShowMessage(string message)
+        private void Notify(string id, string message, NotificationType type)
         {
-            PlayniteApi.MainView.UIDispatcher.Invoke(
-                new Action(() => PlayniteApi.Dialogs.ShowMessage(message))
-            );
-        }
-
-        private void Log(string message, Exception exception)
-        {
-            if (exception != null)
-            {
-                logger.Error(exception, message);
-            }
-            else
-            {
-                logger.Info(message);
-            }
-
             try
             {
-                var logPath = Path.Combine(GetPluginUserDataPath(), "sync.log");
-                var line = DateTime.Now.ToString("o") + " " + message;
-                if (exception != null)
-                {
-                    line += " " + exception;
-                }
-                File.AppendAllText(logPath, line + Environment.NewLine, new UTF8Encoding(false));
+                PlayniteApi.Notifications.Remove(id);
+                PlayniteApi.Notifications.Add(id, message, type);
             }
-            catch
+            catch (Exception ex)
             {
-                // Logging must never break the library update.
+                logger.Warn(ex, "Could not show Washabi notification.");
+            }
+        }
+
+        private void ClearErrorNotification()
+        {
+            try
+            {
+                PlayniteApi.Notifications.Remove(ErrorNotificationId);
+            }
+            catch (Exception ex)
+            {
+                logger.Warn(ex, "Could not dismiss Washabi notification.");
             }
         }
 

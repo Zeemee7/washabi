@@ -69,4 +69,6 @@ the HTTP sync endpoint is protected by a shared token.
   - [Use DuplicateHider results for duplicates and hidden games](docs/decisions/0032-duplicatehider-source-merging.md)
   - [Metadata fingerprint for incremental updates](docs/decisions/0033-metadata-fingerprint-for-incremental-updates.md)
   - [Local Playnite plugin install script](docs/decisions/0034-local-playnite-plugin-install-script.md)
+  - [Playnite-native logging and notifications](docs/decisions/0035-playnite-native-logging-and-notifications.md)
+  - [Playnite status bar progress via the main view model](docs/decisions/0036-playnite-status-bar-progress.md)
 - [Requirements](requirements.md)

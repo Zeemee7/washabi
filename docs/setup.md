@@ -90,8 +90,10 @@ Alternatively, follow these manual steps:
    `<serverUrl>/api/sync/reconcile`. Each accepted batch is persisted
    immediately by `scripts/sync_playnite.py`, so a cancelled sync does not
    require already transferred games to be sent again later. No user
-   interaction is required. Failures are logged to `sync.log` in the plugin's
-   user data directory.
+   interaction is required. During sync, progress is shown in Playnite's
+   status area as `Synced <done>/<total> games to Washabi`. Actions are logged
+   through Playnite's standard plugin log; errors and missing configuration
+   appear under Playnite's bell icon, and no dialogs or popups are shown.
 
 The Extensions menu also offers **Sync library to Washabi** (manual push).
 

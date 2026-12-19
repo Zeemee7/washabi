@@ -40,6 +40,10 @@
   - The plugin's logo is the same as the project logo.
   - The plugin's author is "Simon Erhardt".
   - All configuration for the extension can be made in the respective settings UI in Playnite (at the most common place a user would expect it).
+  - The plugin writes logs for its actions in a way and to the place where it's usual for Playnite plugins.
+  - If something requires the user's attention (e.g. missing configuration or errors), it's added as a message that shows under the "bell" icon in Playnite, as other plugins do.
+  - The plugin does not show any dialogs or popups to display messages.
+  - During synchronization, the plugin shows the progress in Playnite's status bar (like "Synced 50/233 games to Washabi").
 
 ## Deployment
 - There is a release script that can be run on the developer machine. It creates a release version with `Major.Minor.Build.Revision` scheme, using the UTC date as major (`YYYYMMDD`), the UTC time as minor (`HHMMSS`), and `0` as build and revision, for example `20261218.230055.0.0` for a version created on 2026-12-18 23:00:55 UTC. It adds a tag on the latest commit on `main` using that version number. Everytime such a tag is pushed, a GitHub release is created. On the release page, all release artifacts can be downloaded.
