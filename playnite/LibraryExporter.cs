@@ -6,6 +6,7 @@ using System.Text;
 using Playnite.SDK;
 using Playnite.SDK.Data;
 using Playnite.SDK.Models;
+using Playnite.SDK.Plugins;
 
 namespace Washabi.Playnite
 {
@@ -198,7 +199,7 @@ namespace Washabi.Playnite
             {
                 var plugin = api.Addons.Plugins.FirstOrDefault(
                     candidate => candidate.Id == game.PluginId
-                );
+                ) as LibraryPlugin;
                 if (plugin != null && !string.IsNullOrWhiteSpace(plugin.Name))
                 {
                     return plugin.Name;
