@@ -146,13 +146,6 @@ function createGameCard(game) {
     body.append(sources);
   }
 
-  if (game.description) {
-    const description = document.createElement("p");
-    description.className = "game-description";
-    description.textContent = game.description;
-    body.append(description);
-  }
-
   card.append(body);
   return card;
 }

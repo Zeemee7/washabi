@@ -75,4 +75,5 @@ the HTTP sync endpoint is protected by a shared token.
   - [Playnite status bar progress via the main view model](docs/decisions/0036-playnite-status-bar-progress.md)
   - [Normalized title search with stop words and quoted phrases](docs/decisions/0037-normalized-title-search.md)
   - [Modern dark neon UI design](docs/decisions/0038-modern-dark-neon-ui.md)
+  - [Overview cards omit game descriptions](docs/decisions/0039-overview-cards-omit-descriptions.md)
 - [Requirements](requirements.md)

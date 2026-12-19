@@ -103,6 +103,15 @@ class LibraryTestCase(unittest.TestCase):
         self.assertIn('badge.textContent = "Example"', script)
         self.assertIn("sourceLibraries", script)
 
+    def test_overview_cards_omit_descriptions(self):
+        script = (ROOT / "app.js").read_text(encoding="utf-8")
+        styles = (ROOT / "styles.css").read_text(encoding="utf-8")
+        self.assertNotIn("game-description", script)
+        self.assertNotIn("game-description", styles)
+        self.assertIn("game-thumbnail", script)
+        self.assertIn("game-meta", script)
+        self.assertIn("game-sources", script)
+
     def test_library_data_is_not_part_of_repository(self):
         ignore = (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
         self.assertIn("data/games.json", ignore)

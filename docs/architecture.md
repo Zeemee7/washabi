@@ -118,8 +118,9 @@ Browser
   render all batches when unsupported). Offscreen cards use
   `content-visibility: auto`. Each card shows a 3:4 poster thumbnail
   (`loading="lazy"`, `decoding="async"`, empty `alt` because the title follows
-  in the same card), title, release year, source library chips, and
-  description. Thumbnail paths are resolved relative to the `games.json` URL;
+  in the same card), title, release year, and source library chips; descriptions
+  are stored in the data but not shown in the overview. Thumbnail paths are
+  resolved relative to the `games.json` URL;
   missing images or load errors fall back to `assets/thumbnail-placeholder.svg`.
   A status message reports loading and fetch errors.
 - **Search:** a labeled search input filters the in-memory game list by title,
@@ -397,3 +398,4 @@ Browser
 - [0036 — Playnite status bar progress via the main view model](decisions/0036-playnite-status-bar-progress.md)
 - [0037 — Normalized title search with stop words and quoted phrases](decisions/0037-normalized-title-search.md)
 - [0038 — Modern dark neon UI design](decisions/0038-modern-dark-neon-ui.md)
+- [0039 — Overview cards omit game descriptions](decisions/0039-overview-cards-omit-descriptions.md)

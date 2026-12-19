@@ -270,7 +270,7 @@ main {
   border-radius: var(--radius);
   box-shadow: var(--shadow);
   content-visibility: auto;
-  contain-intrinsic-size: 210px 500px;
+  contain-intrinsic-size: 210px 430px;
   transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
 
@@ -387,17 +387,6 @@ main {
   font-size: 0.66rem;
   font-weight: 600;
   letter-spacing: 0.02em;
-}
-
-.game-description {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.855rem;
-  line-height: 1.5;
-  display: -webkit-box;
-  -webkit-line-clamp: 4;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
 }
 
 .status {

@@ -41,8 +41,10 @@ overlay, sticky translucent blurred header with a neon gradient divider,
 gradient wordmark, neon-lime primary accent (wasabi brand color), electric-cyan
 metadata/count highlights, and magenta example badges/accents. Search is
 emphasized in a raised panel with a neon focus ring. Game cards use rounded
-gradient surfaces, neon border glow on hover, subtle thumbnail zoom, clamped
-descriptions, and consistent monospace chips/labels. The placeholder
+gradient surfaces, neon border glow on hover, subtle thumbnail zoom, and consistent monospace
+chips/labels. (Overview cards no longer show descriptions; see
+[0039 — Overview cards omit game descriptions](0039-overview-cards-omit-descriptions.md).)
+The placeholder
 thumbnail artwork is updated to match. Keep the static framework-free
 architecture, semantic HTML structure, element IDs, search and incremental
 rendering behaviors, `prefers-reduced-motion` support, and accessible focus
