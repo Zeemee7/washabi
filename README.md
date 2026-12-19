@@ -3,7 +3,8 @@
 **Washabi** — from the South German “Was habe ich?” (“What do I have?”) — is a
 small web application for viewing a personal game library in the browser. It is
 designed for mature gamers with a serious interest in gaming and a large
-library: a calm, refined dark interface puts cover art and titles first, and
+library: a modern dark interface with bold neon highlights puts cover art and
+titles first, and
 title search filters up to thousands of games as you type, ignoring case,
 punctuation, and common filler words (or preserving them when quoted).
 
@@ -50,7 +51,7 @@ the HTTP sync endpoint is protected by a shared token.
   - [Publish a Docker image to GitHub Container Registry](docs/decisions/0012-publish-docker-image-to-github.md)
   - [Playnite integration as a C# generic plugin](docs/decisions/0013-playnite-csharp-generic-plugin.md)
   - [Incremental game card rendering for large libraries](docs/decisions/0014-incremental-game-card-rendering.md)
-  - [Refined dark design for mature gamers](docs/decisions/0015-refined-dark-design-for-mature-gamers.md)
+  - [Refined dark design for mature gamers (obsolete)](docs/decisions/obsolete/0015-refined-dark-design-for-mature-gamers.md)
   - [Example games for an empty library](docs/decisions/0016-example-games-for-empty-library.md)
   - [Keep game data out of repository](docs/decisions/0017-keep-game-data-out-of-repository.md)
   - [Provide the Playnite plugin as a GitHub Actions artifact (obsolete)](docs/decisions/obsolete/0018-playnite-plugin-as-github-artifact.md)
@@ -73,4 +74,5 @@ the HTTP sync endpoint is protected by a shared token.
   - [Playnite-native logging and notifications](docs/decisions/0035-playnite-native-logging-and-notifications.md)
   - [Playnite status bar progress via the main view model](docs/decisions/0036-playnite-status-bar-progress.md)
   - [Normalized title search with stop words and quoted phrases](docs/decisions/0037-normalized-title-search.md)
+  - [Modern dark neon UI design](docs/decisions/0038-modern-dark-neon-ui.md)
 - [Requirements](requirements.md)

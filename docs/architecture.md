@@ -132,11 +132,14 @@ Browser
 - **Accessibility:** semantic landmarks (`header`, `main`, `footer`), `h1`–`h3`
   heading hierarchy, live status/count announcements, native focus support,
   meaningful image fallbacks, and `prefers-reduced-motion` handling.
-- **Design:** refined dark editorial theme aimed at mature gamers with large
-  libraries — restrained wasabi-green accents on a dark neutral background,
-  system sans-serif typography, subtle card surfaces and hover states, a
-  slightly denser responsive grid, stylized wasabi root SVG logo, card cover
-  art, compact source chips, and neutral professional copy.
+- **Design:** modern dark neon web app design language aimed at mature gamers
+  with large libraries — layered near-black background with subtle neon glows
+  and grid overlay, sticky translucent header with gradient divider, bold
+  neon-lime primary accent (wasabi brand color) with electric-cyan and magenta
+  highlights, system sans-serif typography with monospace labels, raised search
+  panel with neon focus ring, rounded gradient card surfaces with neon hover
+  glow, stylized wasabi root SVG logo, card cover art, compact source chips,
+  and neutral professional copy.
 - **Example games:** Doom, Dune 2, and Goblins 3 with example release years and
   source libraries, marked with an "Example" badge and replaced as soon as real
   games are synchronized.
@@ -370,7 +373,7 @@ Browser
 - [0012 — Publish a Docker image to GitHub Container Registry](decisions/0012-publish-docker-image-to-github.md)
 - [0013 — Playnite integration as a C# generic plugin](decisions/0013-playnite-csharp-generic-plugin.md)
 - [0014 — Incremental game card rendering for large libraries](decisions/0014-incremental-game-card-rendering.md)
-- [0015 — Refined dark design for mature gamers](decisions/0015-refined-dark-design-for-mature-gamers.md)
+- [0015 — Refined dark design for mature gamers (obsolete)](decisions/obsolete/0015-refined-dark-design-for-mature-gamers.md)
 - [0016 — Example games for an empty library](decisions/0016-example-games-for-empty-library.md)
 - [0017 — Keep game data out of repository](decisions/0017-keep-game-data-out-of-repository.md)
 - [0018 — Provide the Playnite plugin as a GitHub Actions artifact (obsolete)](decisions/obsolete/0018-playnite-plugin-as-github-artifact.md)
@@ -393,3 +396,4 @@ Browser
 - [0035 — Playnite-native logging and notifications](decisions/0035-playnite-native-logging-and-notifications.md)
 - [0036 — Playnite status bar progress via the main view model](decisions/0036-playnite-status-bar-progress.md)
 - [0037 — Normalized title search with stop words and quoted phrases](decisions/0037-normalized-title-search.md)
+- [0038 — Modern dark neon UI design](decisions/0038-modern-dark-neon-ui.md)

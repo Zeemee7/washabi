@@ -7,6 +7,7 @@
 - The target audience are mature gamers with a serious interest in gaming and a large game library.
 
 ## Game Library
+- The game library has a very modern web app UI with a consistent, thought-through design language. It uses a dark scheme (of course!) with bold, neon-like highlight colors.
 - The game library should be able to handle up to 5000 games smoothly.
 - The user can use a text search to show only the games with a matching title. The search is case-insensitive and only considers letters and digits. If the search term is not wrapped in `"` quotes, articles like "a" or "the" and coordinating conjunctions like "and" or "or" are removed from the search term". For example, a search for "command and CONQUER" (without quotes)  matches "Command & Conquer".
 - Each game consists of the following metadata:

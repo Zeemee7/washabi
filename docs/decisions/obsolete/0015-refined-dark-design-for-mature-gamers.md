@@ -1,3 +1,9 @@
+> **Obsolete:** Superseded by
+> [0038 — Modern dark neon UI design](../0038-modern-dark-neon-ui.md).
+> The requirements now demand a very modern web app UI with a consistent design
+> language and bold, neon-like highlight colors, so the restrained editorial
+> accent was replaced by a bolder neon-accented design.
+
 # 0015 — Refined dark design for mature gamers
 
 ## Context
