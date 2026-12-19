@@ -98,9 +98,9 @@ class PlaynitePluginTestCase(unittest.TestCase):
         for filename in (
             "extension.yaml",
             "Washabi.Playnite.dll",
-            "Playnite.SDK.dll",
         ):
             self.assertIn(filename, workflow)
+        self.assertNotIn("Playnite.SDK.dll", workflow)
         self.assertRegex(
             workflow,
             r"washabi-playnite-plugin-\$\{?GITHUB_REF_NAME\}?\.zip",

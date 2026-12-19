@@ -36,9 +36,9 @@ Framework 4.6.2 with `PlayniteSDK`). To install or update it:
    dotnet build playnite/Washabi.Playnite.csproj --configuration Release
    ```
 
-2. Extract the release zip, or copy the contents of
-   `playnite/bin/Release/net462/` (`extension.yaml`, `Washabi.Playnite.dll`,
-   and `Playnite.SDK.dll`), into Playnite's extensions directory:
+2. Extract the release zip, or copy `extension.yaml` and
+   `Washabi.Playnite.dll` from `playnite/bin/Release/net462/` into Playnite's
+   extensions directory (Playnite provides `Playnite.SDK.dll` itself):
    - Portable Playnite: `<Playnite folder>/Extensions/washabi-exporter/`
    - Installed Playnite: `%AppData%\Playnite\Extensions\washabi-exporter/`
 

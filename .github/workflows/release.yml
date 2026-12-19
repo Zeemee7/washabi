@@ -67,7 +67,7 @@ jobs:
           (
             cd playnite/bin/Release/net462
             zip -j "$GITHUB_WORKSPACE/dist/washabi-playnite-plugin-$GITHUB_REF_NAME.zip" \
-              extension.yaml Washabi.Playnite.dll Playnite.SDK.dll
+              extension.yaml Washabi.Playnite.dll
           )
 
       - name: Set up Docker Buildx

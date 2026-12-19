@@ -248,7 +248,8 @@ Browser
   `.github/workflows/release.yml` triggers on those tags, validates the
   release version and that the tagged commit is on `main`, runs tests, stamps
   the same version into the Playnite plugin manifest, builds and packages it
-  with `extension.yaml`, `Washabi.Playnite.dll`, and `Playnite.SDK.dll`,
+  with `extension.yaml` and `Washabi.Playnite.dll` (Playnite provides
+  `Playnite.SDK.dll`),
   retags the commit-SHA Docker image with the release version, and creates a
   GitHub release with the plugin zip attached via `gh release create`. Both
   workflows use the workflow `GITHUB_TOKEN`; no deployment secrets are stored
