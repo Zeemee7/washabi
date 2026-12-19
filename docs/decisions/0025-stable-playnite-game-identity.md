@@ -44,3 +44,8 @@ with an incoming Playnite game works as follows:
 Washabi's readable `id` field remains a unique lowercase ASCII title slug
 (`doom`, `doom-2`, ...) used for URLs, thumbnail filenames, and the frontend;
 the Playnite GUID is only an internal synchronization key.
+
+> **Update:** When DuplicateHider groups duplicate copies, the canonical
+> non-hidden copy's Playnite GUID is used as the game's identity and hidden
+> copies are merged into it as source libraries; see
+> [0032 — Use DuplicateHider results for duplicates and hidden games](0032-duplicatehider-source-merging.md).

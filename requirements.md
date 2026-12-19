@@ -13,6 +13,8 @@
   - Title
   - Description
   - Thumbnail
+  - Release year
+  - Source library (e.g. Epic, Steam, GOG, ...). A game can have multiple source libraries, if it has been bought multiple times.
 - The game library is accessible from the internet, as part of [simon-erhardt.de](https://github.com/Zeemee7/simon-erhardt.de). It uses the subdomain `games.simon-erhardt.de`. The integration into and the deployment to `simon-erhardt.de` is not part of this project.
 - If the game library is empty, it shows the following games as examples. They are marked as such and are not displayed as soon as the library has real games from the user.
   - "Doom"
@@ -22,10 +24,14 @@
 ## Playnite integration
 - The user's game library present in [Playnite](github.com/JosefNemec/Playnite) is synchronized with the Washabi game library:
   - Games that are present in Playnite but not in Washabi are added to Washabi.
-  - Games not in Playnite (anymore) but still in Washabi are removed from Washabi.
+  - Games not in Playnite (anymore) or hidden in Playnite but still in Washabi are removed from Washabi.
   - Washabi's required game metadata is taken from the game dataset in Playnite.
 - The synchronization takes place automatically without any user interaction, when the user opens Playnite, after Playnite has updated all libraries and is done fetching metadata from its providers.
-- The synchronization is incremental, only games that are not part of Washabi's game library are transferred from Playnite to Washabi.
+- Duplicates in Playnite are considered by using the results of Playnite's [DuplicateHider](https://github.com/felixkmh/DuplicateHider) extension. In Washabi, the game should exist only once, with multiple source libraries set. DuplicateHider is mentioned as requirement for the project.
+- The synchronization is incremental, only games that match the following criteria are transferred from Playnite to Washabi:
+  - The game is not part of Washabi's game library.
+  - The game is missing a required metadata im Washabi.
+  - The required metadata has been updated in Playnite (checking what has changed in comparison to Washabi should happen very fast).
 - If the synchronization is cancelled, already transferred games should not be required to transfer again later.
 - The synchronization is possible via HTTP, no matter how/where the game library runs (e.g. locally or on `simon-erhardt.de`).
 - If a Playnite extension is part of the project:

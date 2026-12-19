@@ -41,4 +41,5 @@ source of truth for metadata mapping, validation, and atomic writes.
 
 > **Update:** The sync routes are now the incremental `GET /api/sync/library`,
 > `POST /api/sync/games`, and `POST /api/sync/reconcile` endpoints; see
-> [0024 — Incremental, resumable Playnite synchronization](0024-incremental-resumable-playnite-sync.md).
+> [0024 — Incremental, resumable Playnite synchronization (obsolete)](obsolete/0024-incremental-resumable-playnite-sync.md)
+> and [0033 — Metadata fingerprint for incremental updates](0033-metadata-fingerprint-for-incremental-updates.md).

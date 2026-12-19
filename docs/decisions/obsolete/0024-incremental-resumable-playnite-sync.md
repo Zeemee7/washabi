@@ -1,4 +1,13 @@
-# 0024 — Incremental, resumable Playnite synchronization
+# 0024 — Incremental, resumable Playnite synchronization (obsolete)
+
+> **Obsolete:** Superseded by
+> [0033 — Metadata fingerprint for incremental updates](../0033-metadata-fingerprint-for-incremental-updates.md)
+> and
+> [0032 — Use DuplicateHider results for duplicates and hidden games](../0032-duplicatehider-source-merging.md).
+> The requirements now update existing games when metadata is missing or
+> changed (not only add missing games), consider DuplicateHider duplicates and
+> hidden games, and include source libraries in the snapshot. The resumable
+> batch/checkpoint principle remains in the replacement decisions.
 
 ## Context
 

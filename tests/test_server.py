@@ -225,16 +225,18 @@ class WashabiServerTestCase(unittest.TestCase):
 
         status, identities_body = self.get_library_identities()
         self.assertEqual(status, 200)
-        self.assertEqual(
-            json.loads(identities_body),
-            {
-                "games": [
-                    {"id": "doom", "title": "Doom", "playniteId": "guid-doom"}
-                ]
-            },
-        )
+        identities = json.loads(identities_body)["games"]
+        self.assertEqual(len(identities), 1)
+        identity = identities[0]
+        self.assertEqual(identity["id"], "doom")
+        self.assertEqual(identity["title"], "Doom")
+        self.assertEqual(identity["playniteId"], "guid-doom")
+        self.assertRegex(identity["metadataHash"], r"^[0-9a-f]{64}$")
+        self.assertFalse(identity["missingMetadata"])
+        self.assertEqual(games[0]["year"], 1993)
+        self.assertEqual(games[0]["sourceLibraries"], [])
 
-    def test_incremental_add_skips_existing_and_reconcile_removes_absent(self):
+    def test_incremental_add_updates_changed_and_reconcile_removes_absent(self):
         status, body = self.add_json(
             {
                 "games": [
@@ -242,11 +244,16 @@ class WashabiServerTestCase(unittest.TestCase):
                         "Id": "guid-doom",
                         "Name": "Doom",
                         "Description": "Original description",
+                        "ReleaseDate": "1993-12-10",
+                        "SourceLibraries": ["Steam"],
                     }
                 ]
             }
         )
         self.assertEqual(status, 200, body)
+        original_hash = json.loads(
+            self.get_library_identities()[1]
+        )["games"][0]["metadataHash"]
 
         status, body = self.add_json(
             {
@@ -255,6 +262,8 @@ class WashabiServerTestCase(unittest.TestCase):
                         "Id": "guid-doom",
                         "Name": "Doom",
                         "Description": "Changed description",
+                        "ReleaseDate": "1993-12-10",
+                        "SourceLibraries": ["Steam", "GOG"],
                     },
                     {"Id": "guid-dune", "Name": "Dune 2", "Description": "Spice"},
                 ]
@@ -263,13 +272,35 @@ class WashabiServerTestCase(unittest.TestCase):
         self.assertEqual(status, 200, body)
         result = json.loads(body)
         self.assertEqual(result["added"], ["Dune 2"])
-        self.assertEqual(result["skipped"], ["Doom"])
+        self.assertEqual(result["updated"], ["Doom"])
+        self.assertEqual(result["skipped"], [])
         self.assertEqual(result["total"], 2)
 
         library = json.loads(self.request("/data/games.json")[1])["games"]
         by_id = {game["id"]: game for game in library}
-        self.assertEqual(by_id["doom"]["description"], "Original description")
+        self.assertEqual(by_id["doom"]["description"], "Changed description")
+        self.assertEqual(by_id["doom"]["sourceLibraries"], ["GOG", "Steam"])
         self.assertEqual(by_id["dune-2"]["playniteId"], "guid-dune")
+        new_hash = json.loads(
+            self.get_library_identities()[1]
+        )["games"][0]["metadataHash"]
+        self.assertNotEqual(original_hash, new_hash)
+
+        status, body = self.add_json(
+            {
+                "games": [
+                    {
+                        "Id": "guid-doom",
+                        "Name": "Doom",
+                        "Description": "Changed description",
+                        "ReleaseDate": "1993-12-10",
+                        "SourceLibraries": ["Steam", "GOG"],
+                    }
+                ]
+            }
+        )
+        self.assertEqual(status, 200, body)
+        self.assertEqual(json.loads(body)["skipped"], ["Doom"])
 
         status, body = self.reconcile(
             {"games": [{"Id": "guid-dune", "Name": "Dune 2"}]}
@@ -280,6 +311,150 @@ class WashabiServerTestCase(unittest.TestCase):
         self.assertEqual(result["total"], 1)
         library = json.loads(self.request("/data/games.json")[1])["games"]
         self.assertEqual([game["title"] for game in library], ["Dune 2"])
+
+    def test_legacy_game_with_missing_metadata_is_reported_and_updated(self):
+        library_path = self.data_dir / "games.json"
+        library_path.parent.mkdir(parents=True, exist_ok=True)
+        library_path.write_text(
+            json.dumps(
+                {
+                    "games": [
+                        {
+                            "id": "doom",
+                            "title": "Doom",
+                            "year": 1993,
+                            "thumbnail": "../assets/thumbnail-placeholder.svg",
+                            "playniteId": "guid-doom",
+                        }
+                    ]
+                }
+            ),
+            encoding="utf-8",
+        )
+        status, body = self.get_library_identities()
+        self.assertEqual(status, 200)
+        identity = json.loads(body)["games"][0]
+        self.assertTrue(identity["missingMetadata"])
+        self.assertIsNone(identity["metadataHash"])
+
+        status, body = self.add_json(
+            {
+                "games": [
+                    {
+                        "Id": "guid-doom",
+                        "Name": "Doom",
+                        "Description": "Rip and tear.",
+                        "ReleaseYear": 1993,
+                        "SourceLibraries": ["Steam"],
+                    }
+                ]
+            }
+        )
+        self.assertEqual(status, 200, body)
+        self.assertEqual(json.loads(body)["updated"], ["Doom"])
+        game = json.loads(self.request("/data/games.json")[1])["games"][0]
+        self.assertEqual(game["description"], "Rip and tear.")
+        self.assertEqual(game["sourceLibraries"], ["Steam"])
+        status, body = self.get_library_identities()
+        identity = json.loads(body)["games"][0]
+        self.assertFalse(identity["missingMetadata"])
+        self.assertRegex(identity["metadataHash"], r"^[0-9a-f]{64}$")
+
+    def test_plugin_supplied_metadata_hash_is_used_for_change_detection(self):
+        metadata_hash = "a" * 64
+        status, body = self.add_json(
+            {
+                "games": [
+                    {
+                        "Id": "guid-doom",
+                        "Name": "Doom",
+                        "Description": "Rip and tear.",
+                        "SourceLibraries": ["Steam"],
+                        "MetadataHash": metadata_hash,
+                    }
+                ]
+            }
+        )
+        self.assertEqual(status, 200, body)
+        identity = json.loads(self.get_library_identities()[1])["games"][0]
+        self.assertEqual(identity["metadataHash"], metadata_hash)
+
+        status, body = self.add_json(
+            {
+                "games": [
+                    {
+                        "Id": "guid-doom",
+                        "Name": "Doom",
+                        "Description": "Rip and tear.",
+                        "SourceLibraries": ["Steam"],
+                        "MetadataHash": metadata_hash,
+                    }
+                ]
+            }
+        )
+        self.assertEqual(status, 200, body)
+        self.assertEqual(json.loads(body)["skipped"], ["Doom"])
+
+        changed_hash = "b" * 64
+        status, body = self.add_json(
+            {
+                "games": [
+                    {
+                        "Id": "guid-doom",
+                        "Name": "Doom",
+                        "Description": "Updated description.",
+                        "SourceLibraries": ["Steam"],
+                        "MetadataHash": changed_hash,
+                    }
+                ]
+            }
+        )
+        self.assertEqual(status, 200, body)
+        self.assertEqual(json.loads(body)["updated"], ["Doom"])
+        identity = json.loads(self.get_library_identities()[1])["games"][0]
+        self.assertEqual(identity["metadataHash"], changed_hash)
+
+    def test_hidden_games_are_not_added_and_are_removed_on_reconcile(self):
+        status, body = self.add_json(
+            {
+                "games": [
+                    {
+                        "Id": "guid-visible",
+                        "Name": "Visible",
+                        "Hidden": False,
+                    },
+                    {
+                        "Id": "guid-hidden",
+                        "Name": "Hidden",
+                        "Hidden": True,
+                    },
+                ]
+            }
+        )
+        self.assertEqual(status, 200, body)
+        library = json.loads(self.request("/data/games.json")[1])["games"]
+        self.assertEqual([game["title"] for game in library], ["Visible"])
+
+        status, body = self.reconcile(
+            {
+                "games": [
+                    {"Id": "guid-visible", "Name": "Visible"},
+                    {"Id": "guid-hidden", "Name": "Hidden", "Hidden": True},
+                ]
+            }
+        )
+        self.assertEqual(status, 200, body)
+        self.assertEqual(json.loads(body), {"removed": [], "total": 1})
+
+        status, body = self.add_json(
+            {"games": [{"Id": "guid-visible", "Name": "Visible"}]}
+        )
+        self.assertEqual(status, 200, body)
+        status, body = self.reconcile(
+            {"games": [{"Id": "guid-visible", "Name": "Visible", "Hidden": True}]}
+        )
+        self.assertEqual(status, 200, body)
+        self.assertEqual(json.loads(body)["removed"], ["Visible"])
 
     def test_zip_add_stores_thumbnails_and_reconcile_removes_stale_ones(self):
         status, body = self.add_zip(

@@ -44,12 +44,20 @@ class LibraryTestCase(unittest.TestCase):
             with self.subTest(game=game.get("title")):
                 self.assertIsInstance(game.get("title"), str)
                 self.assertTrue(game["title"].strip())
-                for field in ("id", "genre", "description", "thumbnail"):
+                for field in ("id", "description", "thumbnail"):
                     self.assertIsInstance(game.get(field), str)
                 self.assertTrue(game["thumbnail"])
                 self.assertTrue(
                     game.get("year") is None or isinstance(game.get("year"), int)
                 )
+                if "sourceLibraries" in game:
+                    self.assertIsInstance(game["sourceLibraries"], list)
+                    self.assertTrue(
+                        all(
+                            isinstance(library, str)
+                            for library in game["sourceLibraries"]
+                        )
+                    )
 
     def test_local_thumbnails_are_served(self):
         if not (ROOT / "data" / "games.json").exists():
@@ -81,6 +89,7 @@ class LibraryTestCase(unittest.TestCase):
         for title in ("Doom", "Dune 2", "Goblins 3"):
             self.assertIn(f'title: "{title}"', script)
         self.assertIn('badge.textContent = "Example"', script)
+        self.assertIn("sourceLibraries", script)
 
     def test_library_data_is_not_part_of_repository(self):
         ignore = (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()

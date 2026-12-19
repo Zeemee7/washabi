@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import html
 import json
 import os
@@ -23,9 +24,17 @@ _TAG_RE = re.compile(r"<[^>]+>")
 _WHITESPACE_RE = re.compile(r"\s+")
 _YEAR_RE = re.compile(r"\b(\d{4})\b")
 _SLUG_RE = re.compile(r"[^a-z0-9]+")
+_METADATA_HASH_RE = re.compile(r"^[0-9a-f]{64}$")
 
 _THUMBNAIL_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif", ".svg"}
 _REMOTE_THUMBNAIL_PREFIXES = ("http://", "https://", "data:image/")
+_REQUIRED_METADATA_FIELDS = (
+    "title",
+    "description",
+    "thumbnail",
+    "year",
+    "sourceLibraries",
+)
 
 
 def _first_value(game: dict[str, Any], *keys: str) -> Any:
@@ -76,18 +85,19 @@ def resolve_thumbnail(value: Any, base_dir: Path) -> str | Path | None:
     return path
 
 
-def extract_genres(value: Any) -> list[str]:
+def normalize_source_libraries(value: Any) -> list[str]:
+    """Normalize a list of source libraries: trim, dedupe, sort."""
     if value is None:
         return []
 
     if isinstance(value, str):
         items: list[Any] = re.split(r"[,;]", value)
-    elif isinstance(value, (list, tuple)):
+    elif isinstance(value, (list, tuple, set)):
         items = list(value)
     else:
         items = [value]
 
-    genres: list[str] = []
+    libraries: list[str] = []
     seen: set[str] = set()
     for item in items:
         if isinstance(item, dict):
@@ -96,8 +106,147 @@ def extract_genres(value: Any) -> list[str]:
         key = name.casefold()
         if name and key not in seen:
             seen.add(key)
-            genres.append(name)
-    return genres
+            libraries.append(name)
+    return sorted(libraries, key=str.casefold)
+
+
+def extract_source_libraries(raw: dict[str, Any]) -> list[str]:
+    return normalize_source_libraries(
+        _first_value(
+            raw,
+            "SourceLibraries",
+            "sourceLibraries",
+            "source_libraries",
+            "SourceLibrary",
+            "sourceLibrary",
+            "Sources",
+            "sources",
+            "Libraries",
+            "libraries",
+            "Source",
+            "source",
+        )
+    )
+
+
+def extract_hidden(raw: dict[str, Any]) -> bool:
+    value = _first_value(raw, "Hidden", "hidden")
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        return value.strip().lower() in ("true", "1", "yes")
+    return bool(value)
+
+
+def metadata_hash(
+    title: str,
+    description: str,
+    year: int | None,
+    source_libraries: list[str],
+    thumbnail_fingerprint: str,
+) -> str:
+    """Compute a fast, versioned hash of the required game metadata."""
+    digest = hashlib.sha256()
+    digest.update(b"washabi-metadata-v1\n")
+    fields = [
+        title or "",
+        description or "",
+        "" if year is None else str(int(year)),
+        "\n".join(normalize_source_libraries(source_libraries)),
+        thumbnail_fingerprint or "missing",
+    ]
+    for field in fields:
+        data = field.encode("utf-8")
+        digest.update(f"{len(data)}:".encode("ascii"))
+        digest.update(data)
+        digest.update(b"\n")
+    return digest.hexdigest()
+
+
+def _file_fingerprint(path: Path) -> str:
+    try:
+        digest = hashlib.sha256()
+        with path.open("rb") as handle:
+            for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+                digest.update(chunk)
+        return "sha256:" + digest.hexdigest()
+    except OSError:
+        return "missing"
+
+
+def _thumbnail_fingerprint(thumbnail: Any) -> str:
+    if isinstance(thumbnail, Path):
+        return _file_fingerprint(thumbnail)
+    if isinstance(thumbnail, str):
+        text = thumbnail.strip()
+        if text.lower().startswith(_REMOTE_THUMBNAIL_PREFIXES):
+            return "url:" + text
+        if text and not text.endswith("thumbnail-placeholder.svg"):
+            candidate = Path(text)
+            if candidate.is_absolute() and candidate.is_file():
+                return _file_fingerprint(candidate)
+    return "missing"
+
+
+def _stored_thumbnail_fingerprint(
+    game: dict[str, Any], output_path: Path
+) -> str:
+    thumbnail = game.get("thumbnail")
+    if not isinstance(thumbnail, str) or not thumbnail.strip():
+        return "missing"
+    text = thumbnail.strip()
+    if text.lower().startswith(_REMOTE_THUMBNAIL_PREFIXES):
+        return "url:" + text
+    if text == PLACEHOLDER_THUMBNAIL or text.endswith("thumbnail-placeholder.svg"):
+        return "missing"
+    path = Path(text)
+    if not path.is_absolute():
+        path = output_path.parent / path
+    if path.is_file():
+        return _file_fingerprint(path)
+    return "missing"
+
+
+def missing_required_metadata(game: dict[str, Any]) -> bool:
+    """Return whether a stored game structurally lacks required metadata."""
+    if not isinstance(game.get("title"), str) or not game["title"].strip():
+        return True
+    for field in _REQUIRED_METADATA_FIELDS:
+        if field not in game:
+            return True
+    if not isinstance(game.get("description"), str):
+        return True
+    if not isinstance(game.get("thumbnail"), str) or not game["thumbnail"].strip():
+        return True
+    year = game.get("year")
+    if year is not None and (isinstance(year, bool) or not isinstance(year, int)):
+        return True
+    libraries = game.get("sourceLibraries")
+    if not isinstance(libraries, list) or not all(
+        isinstance(item, str) for item in libraries
+    ):
+        return True
+    if not isinstance(game.get("metadataHash"), str) or not _METADATA_HASH_RE.match(
+        game["metadataHash"]
+    ):
+        return True
+    return False
+
+
+def stored_metadata_hash(game: dict[str, Any], output_path: Path) -> str:
+    stored = game.get("metadataHash")
+    if isinstance(stored, str) and _METADATA_HASH_RE.match(stored):
+        return stored
+    year = game.get("year")
+    if isinstance(year, bool) or not isinstance(year, int):
+        year = None
+    return metadata_hash(
+        plain_text(game.get("title")),
+        plain_text(game.get("description")),
+        year,
+        normalize_source_libraries(game.get("sourceLibraries")),
+        _stored_thumbnail_fingerprint(game, output_path),
+    )
 
 
 def _parse_year(value: Any) -> int | None:
@@ -185,10 +334,8 @@ def normalize_game(
         raise ValueError("game has no title")
 
     description = plain_text(_first_value(raw, "Description", "description"))
-    genres = extract_genres(
-        _first_value(raw, "Genres", "genres", "Genre", "genre")
-    )
     year = extract_year(raw)
+    source_libraries = extract_source_libraries(raw)
     thumbnail = resolve_thumbnail(
         _first_value(
             raw,
@@ -203,13 +350,28 @@ def normalize_game(
         base_dir or Path.cwd(),
     )
 
+    supplied_hash = _first_value(raw, "MetadataHash", "metadataHash", "metadata_hash")
+    if isinstance(supplied_hash, str):
+        supplied_hash = supplied_hash.strip().lower()
+    if not isinstance(supplied_hash, str) or not _METADATA_HASH_RE.match(
+        supplied_hash
+    ):
+        supplied_hash = metadata_hash(
+            title,
+            description,
+            year,
+            source_libraries,
+            _thumbnail_fingerprint(thumbnail),
+        )
+
     return {
         "title": title,
-        "genre": ", ".join(genres),
         "year": year,
         "description": description,
+        "sourceLibraries": source_libraries,
         "thumbnail": thumbnail,
         "playniteId": extract_playnite_id(raw),
+        "metadataHash": supplied_hash,
     }
 
 
@@ -265,12 +427,16 @@ def load_library(output_path: str | Path) -> list[dict[str, Any]]:
 
 
 def library_identities(output_path: str | Path) -> list[dict[str, Any]]:
-    """Return the minimal identity information of the stored library."""
+    """Return the minimal identity and change detection data of the library."""
     return [
         {
             "id": game["id"],
             "title": str(game.get("title") or ""),
             "playniteId": game.get("playniteId"),
+            "metadataHash": game.get("metadataHash")
+            if isinstance(game.get("metadataHash"), str)
+            else None,
+            "missingMetadata": missing_required_metadata(game),
         }
         for game in load_library(output_path)
     ]
@@ -293,6 +459,8 @@ def _load_normalized_export(
     raw_games = extract_raw_games(data)
     normalized = []
     for index, raw in enumerate(raw_games):
+        if extract_hidden(raw):
+            continue
         try:
             normalized.append(normalize_game(raw, source_path.parent))
         except ValueError as error:
@@ -300,14 +468,22 @@ def _load_normalized_export(
     return normalized
 
 
-def _select_new_games(
+def _classify_games(
     existing_games: list[dict[str, Any]],
     normalized_games: list[dict[str, Any]],
-) -> tuple[list[dict[str, Any]], list[str]]:
-    """Split incoming games into missing games and already present ones."""
-    unmatched_existing = list(existing_games)
+) -> tuple[
+    list[tuple[dict[str, Any], int | None]],
+    list[str],
+    list[int],
+]:
+    """Match incoming games one-to-one against existing games.
+
+    Returns matched pairs (with the existing index or None for new games),
+    skipped duplicate titles, and unmatched existing game indices.
+    """
+    unmatched = list(range(len(existing_games)))
     seen_ids: set[str] = set()
-    new_games: list[dict[str, Any]] = []
+    results: list[tuple[dict[str, Any], int | None]] = []
     skipped: list[str] = []
 
     for game in normalized_games:
@@ -316,22 +492,22 @@ def _select_new_games(
             skipped.append(game["title"])
             continue
 
-        match_index = None
-        for index, existing in enumerate(unmatched_existing):
-            if identity_matches(existing, game):
-                match_index = index
+        match_position = None
+        for position, existing_index in enumerate(unmatched):
+            if identity_matches(existing_games[existing_index], game):
+                match_position = position
                 break
 
         if playnite_id:
             seen_ids.add(playnite_id)
 
-        if match_index is not None:
-            unmatched_existing.pop(match_index)
-            skipped.append(game["title"])
-            continue
-        new_games.append(game)
+        if match_position is None:
+            results.append((game, None))
+        else:
+            existing_index = unmatched.pop(match_position)
+            results.append((game, existing_index))
 
-    return new_games, skipped
+    return results, skipped, unmatched
 
 
 def _unique_id(base_slug: str, used_ids: set[str]) -> str:
@@ -341,6 +517,38 @@ def _unique_id(base_slug: str, used_ids: set[str]) -> str:
     while f"{base_slug}-{suffix}" in used_ids:
         suffix += 1
     return f"{base_slug}-{suffix}"
+
+
+def _finalize_game(
+    game: dict[str, Any],
+    game_id: str,
+    thumbnail_copies: list[tuple[Path, str]],
+) -> dict[str, Any]:
+    thumbnail = game.get("thumbnail")
+    if isinstance(thumbnail, Path):
+        suffix = (
+            ".jpg"
+            if thumbnail.suffix.lower() == ".jpeg"
+            else thumbnail.suffix.lower()
+        )
+        filename = f"{game_id}{suffix}"
+        thumbnail_url = f"thumbnails/{filename}"
+        thumbnail_copies.append((thumbnail, filename))
+    else:
+        thumbnail_url = thumbnail or PLACEHOLDER_THUMBNAIL
+
+    return {
+        "id": game_id,
+        "title": game["title"],
+        "description": game["description"],
+        "year": game["year"],
+        "sourceLibraries": normalize_source_libraries(
+            game.get("sourceLibraries")
+        ),
+        "thumbnail": thumbnail_url,
+        "playniteId": game.get("playniteId"),
+        "metadataHash": game["metadataHash"],
+    }
 
 
 def _finalize_new_games(
@@ -353,32 +561,25 @@ def _finalize_new_games(
     for game in _sort_games(new_games):
         game_id = _unique_id(slugify(game["title"]), used_ids)
         used_ids.add(game_id)
-
-        thumbnail = game.get("thumbnail")
-        if isinstance(thumbnail, Path):
-            suffix = (
-                ".jpg"
-                if thumbnail.suffix.lower() == ".jpeg"
-                else thumbnail.suffix.lower()
-            )
-            filename = f"{game_id}{suffix}"
-            thumbnail_url = f"thumbnails/{filename}"
-            thumbnail_copies.append((thumbnail, filename))
-        else:
-            thumbnail_url = thumbnail or PLACEHOLDER_THUMBNAIL
-
-        finalized.append(
-            {
-                "id": game_id,
-                "title": game["title"],
-                "genre": game["genre"],
-                "year": game["year"],
-                "description": game["description"],
-                "thumbnail": thumbnail_url,
-                "playniteId": game.get("playniteId"),
-            }
-        )
+        finalized.append(_finalize_game(game, game_id, thumbnail_copies))
     return finalized
+
+
+def _updated_game(
+    game: dict[str, Any],
+    existing: dict[str, Any],
+    output_path: Path,
+) -> bool:
+    if missing_required_metadata(existing):
+        return True
+    if stored_metadata_hash(existing, output_path) != game["metadataHash"]:
+        return True
+    if (
+        not str(existing.get("playniteId") or "").strip()
+        and str(game.get("playniteId") or "").strip()
+    ):
+        return True
+    return False
 
 
 def _atomic_write_library(
@@ -451,9 +652,9 @@ def _prune_thumbnails(
                 pass
 
 
-def _persist_new_games(
+def _persist_games(
     existing_games: list[dict[str, Any]],
-    new_games: list[dict[str, Any]],
+    changed_games: list[dict[str, Any]],
     thumbnail_copies: list[tuple[Path, str]],
     output_path: Path,
 ) -> None:
@@ -462,9 +663,20 @@ def _persist_new_games(
     try:
         for source, filename in thumbnail_copies:
             destination = thumbnails_dir / filename
+            existed = destination.exists()
             _copy_file_atomic(source, destination)
-            created_thumbnails.append(destination)
-        _atomic_write_library(_sort_games(existing_games + new_games), output_path)
+            if not existed:
+                created_thumbnails.append(destination)
+        replacements = {game["id"]: game for game in changed_games}
+        merged = [
+            replacements.get(game["id"], game) for game in existing_games
+        ]
+        merged_ids = {game["id"] for game in merged}
+        merged.extend(
+            game for game in changed_games if game["id"] not in merged_ids
+        )
+        _atomic_write_library(_sort_games(merged), output_path)
+        _prune_thumbnails(output_path, merged)
     except BaseException:
         for destination in created_thumbnails:
             try:
@@ -477,24 +689,40 @@ def _persist_new_games(
 def add_games(
     source_path: str | Path, output_path: str | Path = DEFAULT_OUTPUT
 ) -> dict[str, Any]:
-    """Add games from a Playnite export that are missing from Washabi."""
+    """Add missing games and update changed games from a Playnite export."""
     source_path = Path(source_path)
     output_path = Path(output_path)
     existing_games = load_library(output_path)
     normalized = _load_normalized_export(source_path)
 
-    new_inputs, skipped = _select_new_games(existing_games, normalized)
+    classified, skipped, _ = _classify_games(existing_games, normalized)
+    new_inputs: list[dict[str, Any]] = []
+    updated_inputs: list[tuple[dict[str, Any], dict[str, Any]]] = []
+    for game, existing_index in classified:
+        if existing_index is None:
+            new_inputs.append(game)
+            continue
+        existing = existing_games[existing_index]
+        if _updated_game(game, existing, output_path):
+            updated_inputs.append((game, existing))
+        else:
+            skipped.append(game["title"])
+
     thumbnail_copies: list[tuple[Path, str]] = []
     new_games = _finalize_new_games(
         new_inputs, existing_games, thumbnail_copies
     )
-    if new_games:
-        _persist_new_games(
-            existing_games, new_games, thumbnail_copies, output_path
-        )
+    updated_games = [
+        _finalize_game(game, existing["id"], thumbnail_copies)
+        for game, existing in updated_inputs
+    ]
+    changed_games = updated_games + new_games
+    if changed_games:
+        _persist_games(existing_games, changed_games, thumbnail_copies, output_path)
 
     return {
         "added": [game["title"] for game in new_games],
+        "updated": [game["title"] for game in updated_games],
         "skipped": skipped,
         "total": len(existing_games) + len(new_games),
     }
@@ -503,6 +731,8 @@ def add_games(
 def _validate_identities(raw_games: list[dict[str, Any]]) -> list[dict[str, Any]]:
     identities = []
     for index, raw in enumerate(raw_games):
+        if extract_hidden(raw):
+            continue
         try:
             identities.append(extract_identity(raw))
         except ValueError as error:
@@ -623,22 +853,48 @@ def sync(
 
     existing_games = load_library(output_path)
     normalized = _load_normalized_export(source_path)
-    identities = [
-        {"title": game["title"], "playniteId": game["playniteId"]}
-        for game in normalized
+    classified, skipped, unmatched = _classify_games(
+        existing_games, normalized
+    )
+    removed = [
+        str(existing_games[index].get("title") or existing_games[index]["id"])
+        for index in unmatched
+    ]
+    removed_set = set(unmatched)
+    kept_games = [
+        game
+        for index, game in enumerate(existing_games)
+        if index not in removed_set
     ]
 
-    new_inputs, skipped = _select_new_games(existing_games, normalized)
-    kept_games, removed = _reconcile_existing(existing_games, identities)
+    new_inputs: list[dict[str, Any]] = []
+    updated_inputs: list[tuple[dict[str, Any], dict[str, Any]]] = []
+    for game, existing_index in classified:
+        if existing_index is None:
+            new_inputs.append(game)
+            continue
+        existing = existing_games[existing_index]
+        if _updated_game(game, existing, output_path):
+            updated_inputs.append((game, existing))
+        else:
+            skipped.append(game["title"])
+
     thumbnail_copies: list[tuple[Path, str]] = []
-    new_games = _finalize_new_games(
-        new_inputs, kept_games, thumbnail_copies
+    new_games = _finalize_new_games(new_inputs, kept_games, thumbnail_copies)
+    updated_games = [
+        _finalize_game(game, existing["id"], thumbnail_copies)
+        for game, existing in updated_inputs
+    ]
+    replacements = {game["id"]: game for game in updated_games}
+    final_games = _sort_games(
+        [replacements.get(game["id"], game) for game in kept_games]
+        + new_games
     )
-    final_games = _sort_games(kept_games + new_games)
     write_library({"games": final_games}, output_path, thumbnail_copies)
 
     return {
         "added": [game["title"] for game in new_games],
+        "updated": [game["title"] for game in updated_games],
         "skipped": skipped,
         "removed": removed,
         "total": len(final_games),
@@ -649,8 +905,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description=(
             "Synchronize the Washabi game library with a Playnite JSON export. "
-            "Games missing from Washabi are added; games missing from Playnite "
-            "are removed. Existing games are left untouched."
+            "Missing games are added, changed or incomplete games are updated, "
+            "and games missing or hidden in Playnite are removed."
         )
     )
     parser.add_argument("source", type=Path, help="path to the Playnite JSON export")
@@ -671,6 +927,7 @@ def main(argv: list[str] | None = None) -> int:
 
     changes = [
         ("Added", result["added"]),
+        ("Updated", result["updated"]),
         ("Removed", result["removed"]),
     ]
     if any(items for _, items in changes):

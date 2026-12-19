@@ -24,6 +24,13 @@ python3 -m unittest discover -s tests
 
 ## Playnite synchronization
 
+The user's Playnite library is the source of truth. Install the
+[DuplicateHider](https://github.com/felixkmh/DuplicateHider) extension in
+Playnite (and enable automatic duplicate hiding) so duplicate copies of a game
+are hidden and grouped; Washabi Sync merges their source libraries into one
+canonical game. Hidden games are removed from Washabi, and only new,
+incomplete, or changed games are transferred.
+
 The `playnite/` folder is a C# `GenericPlugin` project (targeting .NET
 Framework 4.6.2 with `PlayniteSDK`). To install or update it:
 
@@ -57,15 +64,20 @@ Framework 4.6.2 with `PlayniteSDK`). To install or update it:
    (with `url` and `token` accepted as aliases), and the settings are then
    persisted through Playnite's plugin settings API.
 4. On every `OnLibraryUpdated` event (after libraries and
-   metadata providers finish updating), the plugin fetches the current library
-   identities, uploads only missing games in batches of 25 as zips of
-   `playnite-export.json` and `thumbnails/` to `<serverUrl>/api/sync/games`
-   with `Authorization: Bearer <syncToken>`, and finally reconciles removals
-   via `<serverUrl>/api/sync/reconcile`. Each accepted batch is persisted
+   metadata providers finish updating), the plugin reads DuplicateHider's
+   duplicate groups, builds one canonical visible game per group with merged
+   source libraries, computes a versioned metadata hash for each game, and
+   fetches the current Washabi identities (including `metadataHash` and
+   `missingMetadata`) from `<serverUrl>/api/sync/library`. It uploads only
+   games that are new, incomplete, changed, or missing a Playnite ID in
+   batches of 25 as zips of `playnite-export.json` and `thumbnails/` to
+   `<serverUrl>/api/sync/games` with `Authorization: Bearer <syncToken>`, and
+   finally reconciles hidden/removed games via
+   `<serverUrl>/api/sync/reconcile`. Each accepted batch is persisted
    immediately by `scripts/sync_playnite.py`, so a cancelled sync does not
-   require already transferred games to be sent again later. Existing games
-   are left untouched. No user interaction is required. Failures are logged to
-   `sync.log` in the plugin's user data directory.
+   require already transferred games to be sent again later. No user
+   interaction is required. Failures are logged to `sync.log` in the plugin's
+   user data directory.
 
 The Extensions menu also offers **Sync library to Washabi** (manual push).
 
@@ -79,9 +91,11 @@ All sync endpoints below are authenticated with `Authorization: Bearer
 <WASHABI_SYNC_TOKEN>`; missing/wrong tokens return 401 and an unconfigured
 server token returns 503.
 
-- `GET /api/sync/library` — returns the current library identities
-  `{"games": [{"id", "title", "playniteId"}]}`.
-- `POST /api/sync/games` — incrementally adds missing games. Accepts:
+- `GET /api/sync/library` — returns the current library entries
+  `{"games": [{"id", "title", "playniteId", "metadataHash", "missingMetadata"}]}`.
+- `POST /api/sync/games` — incrementally adds missing games and updates
+  existing games whose required metadata is missing or whose metadata hash
+  changed. Accepts:
   - `application/zip`: archive containing `playnite-export.json` and optional
     `thumbnails/<file>` entries (used by the Playnite plugin),
   - `multipart/form-data`: an `export` part with the JSON export plus optional
@@ -89,14 +103,17 @@ server token returns 503.
   - `application/json`: a Playnite export (`{"games": [...]}` or a bare array)
     without local thumbnail files.
 
-  Only games not already present are added; existing games are left untouched.
-  Each batch is persisted atomically and returns JSON with `added`, `skipped`,
-  and `total`. Invalid input returns HTTP 400 and leaves the existing library
-  untouched.
+  Game metadata includes title, description, thumbnail, release year, and
+  `SourceLibraries` (multiple source libraries); see
+  [decisions/0033](../decisions/0033-metadata-fingerprint-for-incremental-updates.md).
+  Each batch is persisted atomically and returns JSON with `added`, `updated`,
+  `skipped`, and `total`. Invalid input returns HTTP 400 and leaves the
+  existing library untouched. Games marked `Hidden` are ignored.
 - `POST /api/sync/reconcile` — accepts `application/json` with a Playnite export
-  whose games identify the complete current Playnite library (Playnite `Id`
-  and `Name` suffice). Removes Washabi games absent from that list, prunes
-  unused thumbnails, and returns JSON with `removed` and `total`.
+  whose games identify the complete current visible Playnite library (Playnite
+  `Id` and `Name` suffice; hidden entries are ignored). Removes Washabi games
+  absent from that list, prunes unused thumbnails, and returns JSON with
+  `removed` and `total`.
 
 Library viewing (`/`, `/data/games.json`, thumbnails) needs no authentication.
 
@@ -104,18 +121,19 @@ Library viewing (`/`, `/data/games.json`, thumbnails) needs no authentication.
 
 `scripts/sync_playnite.py` remains usable standalone with any Playnite JSON
 export (containing a `games` array, or a bare array, with Playnite-style fields
-such as `Name`, `Description`, `Genres`, `ReleaseDate`, and
+such as `Name`, `Description`, `ReleaseDate`, `SourceLibraries`/`Source`, and
 `Thumbnail`/`CoverImage`):
 
 ```sh
 python3 scripts/sync_playnite.py path/to/playnite-export.json
 ```
 
-It incrementally updates `data/games.json` and `data/thumbnails/`: games
-missing from Washabi are added (mapped title/description/genre/year/thumbnail
-plus the optional Playnite GUID), existing games are left untouched, games
-missing from Playnite are removed, and stale thumbnails are pruned. It reports
-added, skipped, and removed games. Local covers referenced by the new games
+It incrementally updates `data/games.json` and `data/thumbnails/`: missing
+games are added, games whose metadata changed or is incomplete in Washabi are
+updated (mapped title/description/release year/source libraries/thumbnail plus
+the optional Playnite GUID and metadata hash), games missing or hidden in
+Playnite are removed, and stale thumbnails are pruned. It reports added,
+updated, and removed games. Local covers referenced by new or changed games
 are copied; missing or unsupported thumbnails use
 `assets/thumbnail-placeholder.svg`. Use `--output` for a different JSON path.
 Invalid exports are rejected without touching the existing library.

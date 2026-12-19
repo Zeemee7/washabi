@@ -30,30 +30,34 @@ class SyncPlayniteTestCase(unittest.TestCase):
     def read_output(self):
         return json.loads(self.output.read_text(encoding="utf-8"))
 
-    def test_adds_missing_removes_absent_and_keeps_existing_untouched(self):
+    def assert_game_fields(self, game, expected):
+        actual = {
+            key: value
+            for key, value in game.items()
+            if key != "metadataHash"
+        }
+        self.assertEqual(actual, expected)
+        self.assertRegex(game["metadataHash"], r"^[0-9a-f]{64}$")
+
+    def test_adds_updates_removes_and_takes_release_year_and_sources(self):
         self.write_output(
             {
                 "games": [
                     {
                         "id": "doom",
                         "title": "Doom",
-                        "genre": "Old genre",
-                        "year": 1990,
                         "description": "Old description",
+                        "year": 1990,
+                        "thumbnail": "../assets/thumbnail-placeholder.svg",
+                        "playniteId": None,
                     },
                     {
                         "id": "dune-2",
                         "title": "Dune 2",
-                        "genre": "Real-time strategy",
+                        "description": "Old",
                         "year": 1992,
-                        "description": "Old",
-                    },
-                    {
-                        "id": "goblins-3",
-                        "title": "Goblins 3",
-                        "genre": "Adventure",
-                        "year": 1993,
-                        "description": "Old",
+                        "thumbnail": "../assets/thumbnail-placeholder.svg",
+                        "playniteId": None,
                     },
                 ]
             }
@@ -64,20 +68,21 @@ class SyncPlayniteTestCase(unittest.TestCase):
                     {
                         "Name": "Doom",
                         "Description": "<p>The <b>classic</b> shooter &amp; more</p>",
-                        "Genres": ["Action", "First-person shooter"],
                         "ReleaseDate": "1993-12-10",
+                        "SourceLibraries": ["GOG", "Steam", "steam"],
                     },
                     {
                         "name": "Half-Life",
                         "Description": None,
-                        "genres": [{"Name": "Shooter"}],
                         "releaseDate": {"Year": 1998, "Month": 11, "Day": 19},
+                        "Source": "Steam",
                     },
                     {
                         "Name": "Pokémon Red",
                         "Description": "Catch 'em all",
                         "Genre": "Adventure, RPG",
                         "ReleaseYear": 1996,
+                        "Sources": [{"Name": "GOG"}],
                     },
                 ]
             }
@@ -85,41 +90,48 @@ class SyncPlayniteTestCase(unittest.TestCase):
 
         result = sync_playnite.sync(source, self.output)
 
-        self.assertEqual(
-            self.read_output(),
+        games = {game["title"]: game for game in self.read_output()["games"]}
+        self.assertEqual(list(games), ["Doom", "Half-Life", "Pokémon Red"])
+        self.assert_game_fields(
+            games["Doom"],
             {
-                "games": [
-                    {
-                        "id": "doom",
-                        "title": "Doom",
-                        "genre": "Old genre",
-                        "year": 1990,
-                        "description": "Old description",
-                    },
-                    {
-                        "id": "half-life",
-                        "title": "Half-Life",
-                        "genre": "Shooter",
-                        "year": 1998,
-                        "description": "",
-                        "thumbnail": "../assets/thumbnail-placeholder.svg",
-                        "playniteId": None,
-                    },
-                    {
-                        "id": "pokemon-red",
-                        "title": "Pokémon Red",
-                        "genre": "Adventure, RPG",
-                        "year": 1996,
-                        "description": "Catch 'em all",
-                        "thumbnail": "../assets/thumbnail-placeholder.svg",
-                        "playniteId": None,
-                    },
-                ]
+                "id": "doom",
+                "title": "Doom",
+                "description": "The classic shooter & more",
+                "year": 1993,
+                "sourceLibraries": ["GOG", "Steam"],
+                "thumbnail": "../assets/thumbnail-placeholder.svg",
+                "playniteId": None,
+            },
+        )
+        self.assert_game_fields(
+            games["Half-Life"],
+            {
+                "id": "half-life",
+                "title": "Half-Life",
+                "description": "",
+                "year": 1998,
+                "sourceLibraries": ["Steam"],
+                "thumbnail": "../assets/thumbnail-placeholder.svg",
+                "playniteId": None,
+            },
+        )
+        self.assert_game_fields(
+            games["Pokémon Red"],
+            {
+                "id": "pokemon-red",
+                "title": "Pokémon Red",
+                "description": "Catch 'em all",
+                "year": 1996,
+                "sourceLibraries": ["GOG"],
+                "thumbnail": "../assets/thumbnail-placeholder.svg",
+                "playniteId": None,
             },
         )
         self.assertEqual(result["added"], ["Half-Life", "Pokémon Red"])
-        self.assertEqual(result["skipped"], ["Doom"])
-        self.assertEqual(result["removed"], ["Dune 2", "Goblins 3"])
+        self.assertEqual(result["updated"], ["Doom"])
+        self.assertEqual(result["skipped"], [])
+        self.assertEqual(result["removed"], ["Dune 2"])
         self.assertEqual(result["total"], 3)
 
     def test_matches_existing_games_by_playnite_id_across_renames(self):
@@ -129,9 +141,9 @@ class SyncPlayniteTestCase(unittest.TestCase):
                     {
                         "id": "old-title",
                         "title": "Old Title",
-                        "genre": "Action",
-                        "year": 2000,
                         "description": "Existing",
+                        "year": 2000,
+                        "sourceLibraries": ["Steam"],
                         "thumbnail": "../assets/thumbnail-placeholder.svg",
                         "playniteId": "11111111-1111-1111-1111-111111111111",
                     }
@@ -145,6 +157,8 @@ class SyncPlayniteTestCase(unittest.TestCase):
                         "Id": "11111111-1111-1111-1111-111111111111",
                         "Name": "New Title",
                         "Description": "Changed",
+                        "ReleaseYear": 2001,
+                        "SourceLibraries": ["Steam", "Epic"],
                     }
                 ]
             }
@@ -153,11 +167,87 @@ class SyncPlayniteTestCase(unittest.TestCase):
         result = sync_playnite.sync(source, self.output)
 
         self.assertEqual(result["added"], [])
+        self.assertEqual(result["updated"], ["New Title"])
         self.assertEqual(result["removed"], [])
-        self.assertEqual(result["skipped"], ["New Title"])
+        self.assertEqual(result["skipped"], [])
         games = self.read_output()["games"]
         self.assertEqual(len(games), 1)
-        self.assertEqual(games[0]["title"], "Old Title")
+        self.assertEqual(games[0]["id"], "old-title")
+        self.assertEqual(games[0]["title"], "New Title")
+        self.assertEqual(games[0]["description"], "Changed")
+        self.assertEqual(games[0]["year"], 2001)
+        self.assertEqual(games[0]["sourceLibraries"], ["Epic", "Steam"])
+
+    def test_unchanged_existing_game_is_skipped(self):
+        source = self.write_source(
+            {
+                "games": [
+                    {
+                        "Id": "id-doom",
+                        "Name": "Doom",
+                        "Description": "Rip and tear.",
+                        "ReleaseYear": 1993,
+                        "SourceLibraries": ["Steam"],
+                    }
+                ]
+            }
+        )
+        first = sync_playnite.sync(source, self.output)
+        self.assertEqual(first["added"], ["Doom"])
+
+        second = sync_playnite.sync(source, self.output)
+        self.assertEqual(second["added"], [])
+        self.assertEqual(second["updated"], [])
+        self.assertEqual(second["skipped"], ["Doom"])
+
+    def test_missing_required_metadata_or_changed_source_triggers_update(self):
+        self.write_output(
+            {
+                "games": [
+                    {
+                        "id": "doom",
+                        "title": "Doom",
+                        "year": 1993,
+                        "thumbnail": "../assets/thumbnail-placeholder.svg",
+                    }
+                ]
+            }
+        )
+        source = self.write_source(
+            {
+                "games": [
+                    {
+                        "Name": "Doom",
+                        "Description": "Rip and tear.",
+                        "ReleaseYear": 1993,
+                        "SourceLibraries": ["Steam"],
+                    }
+                ]
+            }
+        )
+        result = sync_playnite.sync(source, self.output)
+        self.assertEqual(result["updated"], ["Doom"])
+        game = self.read_output()["games"][0]
+        self.assertEqual(game["description"], "Rip and tear.")
+        self.assertEqual(game["sourceLibraries"], ["Steam"])
+
+        updated_source = self.write_source(
+            {
+                "games": [
+                    {
+                        "Name": "Doom",
+                        "Description": "Rip and tear.",
+                        "ReleaseYear": 1993,
+                        "SourceLibraries": ["Steam", "GOG"],
+                    }
+                ]
+            },
+            "updated.json",
+        )
+        result = sync_playnite.sync(updated_source, self.output)
+        self.assertEqual(result["updated"], ["Doom"])
+        game = self.read_output()["games"][0]
+        self.assertEqual(game["sourceLibraries"], ["GOG", "Steam"])
 
     def test_different_playnite_ids_with_same_title_are_distinct(self):
         self.write_output(
@@ -166,9 +256,9 @@ class SyncPlayniteTestCase(unittest.TestCase):
                     {
                         "id": "doom",
                         "title": "Doom",
-                        "genre": "",
-                        "year": None,
                         "description": "",
+                        "year": None,
+                        "sourceLibraries": [],
                         "thumbnail": "../assets/thumbnail-placeholder.svg",
                         "playniteId": "old-id",
                     }
@@ -193,29 +283,63 @@ class SyncPlayniteTestCase(unittest.TestCase):
                 {
                     "name": "Dune 2",
                     "description": "Spice",
-                    "genre": ["Strategy", "Strategy"],
                     "release_date": "1992-12",
+                    "source_libraries": ["GOG", "gog"],
                 }
             ]
         )
 
         result = sync_playnite.sync(source, self.output)
 
-        self.assertEqual(
-            self.read_output()["games"],
-            [
-                {
-                    "id": "dune-2",
-                    "title": "Dune 2",
-                    "genre": "Strategy",
-                    "year": 1992,
-                    "description": "Spice",
-                    "thumbnail": "../assets/thumbnail-placeholder.svg",
-                    "playniteId": None,
-                }
-            ],
+        game = self.read_output()["games"][0]
+        self.assert_game_fields(
+            game,
+            {
+                "id": "dune-2",
+                "title": "Dune 2",
+                "description": "Spice",
+                "year": 1992,
+                "sourceLibraries": ["GOG"],
+                "thumbnail": "../assets/thumbnail-placeholder.svg",
+                "playniteId": None,
+            },
         )
         self.assertEqual(result["added"], ["Dune 2"])
+
+    def test_hidden_games_are_not_added_and_are_removed(self):
+        self.write_output(
+            {
+                "games": [
+                    {
+                        "id": "hidden-game",
+                        "title": "Hidden Game",
+                        "description": "",
+                        "year": None,
+                        "sourceLibraries": ["Steam"],
+                        "thumbnail": "../assets/thumbnail-placeholder.svg",
+                    }
+                ]
+            }
+        )
+        source = self.write_source(
+            {
+                "games": [
+                    {"Id": "id-doom", "Name": "Doom", "Hidden": False},
+                    {
+                        "Id": "id-secret",
+                        "Name": "Secret",
+                        "Hidden": True,
+                    },
+                ]
+            }
+        )
+
+        result = sync_playnite.sync(source, self.output)
+
+        self.assertEqual(result["added"], ["Doom"])
+        self.assertEqual(result["removed"], ["Hidden Game"])
+        titles = [game["title"] for game in self.read_output()["games"]]
+        self.assertEqual(titles, ["Doom"])
 
     def test_duplicate_titles_receive_unique_slug_suffixes(self):
         source = self.write_source(
@@ -240,6 +364,7 @@ class SyncPlayniteTestCase(unittest.TestCase):
                         "Id": "id-doom",
                         "Name": "Doom",
                         "Description": "Rip and tear.",
+                        "SourceLibraries": ["Steam"],
                     }
                 ]
             },
@@ -251,7 +376,8 @@ class SyncPlayniteTestCase(unittest.TestCase):
                     {
                         "Id": "id-doom",
                         "Name": "Doom",
-                        "Description": "Changed description.",
+                        "Description": "Rip and tear.",
+                        "SourceLibraries": ["Steam"],
                     },
                     {
                         "Id": "id-dune",
@@ -265,18 +391,46 @@ class SyncPlayniteTestCase(unittest.TestCase):
 
         first = sync_playnite.add_games(first_batch, self.output)
         self.assertEqual(first["added"], ["Doom"])
+        self.assertEqual(first["updated"], [])
         self.assertEqual(first["total"], 1)
 
         # Simulates a cancelled sync followed by a later run: Doom is
         # already persisted and is not required to be transferred again.
         second = sync_playnite.add_games(second_batch, self.output)
         self.assertEqual(second["added"], ["Dune 2"])
+        self.assertEqual(second["updated"], [])
         self.assertEqual(second["skipped"], ["Doom"])
         self.assertEqual(second["total"], 2)
 
-        games = {game["id"]: game for game in self.read_output()["games"]}
-        self.assertEqual(games["doom"]["description"], "Rip and tear.")
-        self.assertEqual(games["dune-2"]["playniteId"], "id-dune")
+        game = {
+            game["id"]: game for game in self.read_output()["games"]
+        }["doom"]
+        self.assertEqual(game["description"], "Rip and tear.")
+        self.assertEqual(game["sourceLibraries"], ["Steam"])
+
+        changed_batch = self.write_source(
+            {
+                "games": [
+                    {
+                        "Id": "id-doom",
+                        "Name": "Doom",
+                        "Description": "Changed description.",
+                        "SourceLibraries": ["Steam", "GOG"],
+                    }
+                ]
+            },
+            "batch-3.json",
+        )
+        third = sync_playnite.add_games(changed_batch, self.output)
+        self.assertEqual(third["added"], [])
+        self.assertEqual(third["updated"], ["Doom"])
+        self.assertEqual(third["skipped"], [])
+        self.assertEqual(third["total"], 2)
+        game = {
+            game["id"]: game for game in self.read_output()["games"]
+        }["doom"]
+        self.assertEqual(game["description"], "Changed description.")
+        self.assertEqual(game["sourceLibraries"], ["GOG", "Steam"])
 
         identity_source = self.write_source(
             {
@@ -309,9 +463,11 @@ class SyncPlayniteTestCase(unittest.TestCase):
                 {
                     "id": "doom",
                     "title": "Doom",
-                    "genre": "Shooter",
-                    "year": 1993,
                     "description": "Keep me",
+                    "year": 1993,
+                    "sourceLibraries": ["Steam"],
+                    "thumbnail": "../assets/thumbnail-placeholder.svg",
+                    "playniteId": None,
                 }
             ]
         }
@@ -366,6 +522,59 @@ class SyncPlayniteTestCase(unittest.TestCase):
             b"fake-png-bytes",
         )
         self.assertFalse((old_thumbnails / "stale.png").exists())
+
+    def test_updated_thumbnail_replaces_and_prunes_old_file(self):
+        export_dir = self.work / "export"
+        thumbnails = export_dir / "thumbnails"
+        thumbnails.mkdir(parents=True)
+        (thumbnails / "doom.jpg").write_bytes(b"first-cover")
+        source = export_dir / "playnite.json"
+        source.write_text(
+            json.dumps(
+                {
+                    "games": [
+                        {
+                            "Id": "id-doom",
+                            "Name": "Doom",
+                            "Thumbnail": "thumbnails/doom.jpg",
+                        }
+                    ]
+                }
+            ),
+            encoding="utf-8",
+        )
+        sync_playnite.add_games(source, self.output)
+        first = self.read_output()["games"][0]["metadataHash"]
+        self.assertEqual(
+            (self.output.parent / "thumbnails" / "doom.jpg").read_bytes(),
+            b"first-cover",
+        )
+
+        (thumbnails / "doom.png").write_bytes(b"second-cover")
+        source.write_text(
+            json.dumps(
+                {
+                    "games": [
+                        {
+                            "Id": "id-doom",
+                            "Name": "Doom",
+                            "Thumbnail": "thumbnails/doom.png",
+                        }
+                    ]
+                }
+            ),
+            encoding="utf-8",
+        )
+        result = sync_playnite.add_games(source, self.output)
+        self.assertEqual(result["updated"], ["Doom"])
+        game = self.read_output()["games"][0]
+        self.assertNotEqual(game["metadataHash"], first)
+        self.assertEqual(game["thumbnail"], "thumbnails/doom.png")
+        self.assertEqual(
+            (self.output.parent / "thumbnails" / "doom.png").read_bytes(),
+            b"second-cover",
+        )
+        self.assertFalse((self.output.parent / "thumbnails" / "doom.jpg").exists())
 
     def test_incremental_add_copies_only_new_thumbnails(self):
         export_dir = self.work / "export"
@@ -443,8 +652,8 @@ class SyncPlayniteTestCase(unittest.TestCase):
                     {
                         "Name": "Doom",
                         "Description": "Rip and tear.",
-                        "Genres": ["Shooter"],
                         "ReleaseDate": "1993-12-10",
+                        "SourceLibraries": ["Steam"],
                     }
                 ]
             }
@@ -465,6 +674,25 @@ class SyncPlayniteTestCase(unittest.TestCase):
         second = subprocess.run(command, capture_output=True, text=True, check=False)
         self.assertEqual(second.returncode, 0, second.stderr)
         self.assertIn("Library is already up to date.", second.stdout)
+
+        source.write_text(
+            json.dumps(
+                {
+                    "games": [
+                        {
+                            "Name": "Doom",
+                            "Description": "Rip and tear!",
+                            "ReleaseDate": "1993-12-10",
+                            "SourceLibraries": ["Steam"],
+                        }
+                    ]
+                }
+            ),
+            encoding="utf-8",
+        )
+        third = subprocess.run(command, capture_output=True, text=True, check=False)
+        self.assertEqual(third.returncode, 0, third.stderr)
+        self.assertIn("Updated: Doom", third.stdout)
 
 
 if __name__ == "__main__":

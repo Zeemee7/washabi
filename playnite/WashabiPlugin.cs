@@ -74,51 +74,98 @@ namespace Washabi.Playnite
 
                 using (var client = new WashabiClient(serverUrl, token))
                 {
+                    var exporter = new LibraryExporter(PlayniteApi, logger);
+                    var preparedGames = exporter.PrepareGames();
                     var snapshot = await client
                         .GetLibraryAsync()
                         .ConfigureAwait(false);
-                    var existingIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                    var legacyTitles = new List<string>();
+                    var existingByPlayniteId = new Dictionary<string, LibraryGameIdentity>(
+                        StringComparer.OrdinalIgnoreCase
+                    );
+                    var legacyByTitle = new Dictionary<string, Queue<LibraryGameIdentity>>();
                     foreach (var entry in snapshot.Games ?? new List<LibraryGameIdentity>())
                     {
                         if (!string.IsNullOrWhiteSpace(entry.PlayniteId))
                         {
-                            existingIds.Add(entry.PlayniteId.Trim());
+                            var playniteId = entry.PlayniteId.Trim();
+                            if (!existingByPlayniteId.ContainsKey(playniteId))
+                            {
+                                existingByPlayniteId.Add(playniteId, entry);
+                            }
                         }
                         else
                         {
-                            legacyTitles.Add(NormalizeTitle(entry.Title));
+                            var title = NormalizeTitle(entry.Title);
+                            Queue<LibraryGameIdentity> queue;
+                            if (!legacyByTitle.TryGetValue(title, out queue))
+                            {
+                                queue = new Queue<LibraryGameIdentity>();
+                                legacyByTitle.Add(title, queue);
+                            }
+                            queue.Enqueue(entry);
                         }
                     }
 
-                    var missingGames = new List<Game>();
+                    var gamesToUpload = new List<PreparedGame>();
                     var identities = new List<ReconcileGame>();
-                    foreach (var game in PlayniteApi.Database.Games)
+                    foreach (var prepared in preparedGames)
                     {
-                        var gameId = game.Id.ToString();
-                        identities.Add(new ReconcileGame { Id = gameId, Name = game.Name });
-                        if (existingIds.Contains(gameId))
+                        var game = prepared.Game;
+                        identities.Add(
+                            new ReconcileGame
+                            {
+                                Id = game.Id.ToString(),
+                                Name = prepared.Title
+                            }
+                        );
+
+                        LibraryGameIdentity existing;
+                        existingByPlayniteId.TryGetValue(
+                            game.Id.ToString(),
+                            out existing
+                        );
+                        if (existing == null)
                         {
+                            Queue<LibraryGameIdentity> legacy;
+                            if (
+                                legacyByTitle.TryGetValue(
+                                    NormalizeTitle(prepared.Title),
+                                    out legacy
+                                ) && legacy.Count > 0
+                            )
+                            {
+                                existing = legacy.Dequeue();
+                            }
+                        }
+
+                        if (existing == null)
+                        {
+                            gamesToUpload.Add(prepared);
                             continue;
                         }
 
-                        var title = NormalizeTitle(game.Name);
-                        var legacyIndex = legacyTitles.IndexOf(title);
-                        if (legacyIndex >= 0)
+                        var hashMatches =
+                            !string.IsNullOrWhiteSpace(existing.MetadataHash)
+                            && string.Equals(
+                                existing.MetadataHash,
+                                prepared.MetadataHash,
+                                StringComparison.OrdinalIgnoreCase
+                            );
+                        var hasPlayniteId =
+                            !string.IsNullOrWhiteSpace(existing.PlayniteId);
+                        if (existing.MissingMetadata || !hashMatches || !hasPlayniteId)
                         {
-                            legacyTitles.RemoveAt(legacyIndex);
-                            continue;
+                            gamesToUpload.Add(prepared);
                         }
-                        missingGames.Add(game);
                     }
 
-                    var exporter = new LibraryExporter(PlayniteApi, logger);
                     var addedCount = 0;
-                    for (var offset = 0; offset < missingGames.Count; offset += UploadBatchSize)
+                    var updatedCount = 0;
+                    for (var offset = 0; offset < gamesToUpload.Count; offset += UploadBatchSize)
                     {
-                        var batch = missingGames.GetRange(
+                        var batch = gamesToUpload.GetRange(
                             offset,
-                            Math.Min(UploadBatchSize, missingGames.Count - offset)
+                            Math.Min(UploadBatchSize, gamesToUpload.Count - offset)
                         );
                         var batchDirectory = Path.Combine(
                             tempDirectory,
@@ -143,18 +190,24 @@ namespace Washabi.Playnite
                         {
                             addedCount += addResult.Added.Count;
                         }
+                        if (addResult != null && addResult.Updated != null)
+                        {
+                            updatedCount += addResult.Updated.Count;
+                        }
                     }
 
                     var result = await client
                         .SendReconcileAsync(identities)
                         .ConfigureAwait(false);
                     var total = result != null ? result.Total : identities.Count;
-                    var message = addedCount > 0
+                    var changes = addedCount + updatedCount;
+                    var message = changes > 0
                         ? string.Format(
-                            "Synchronized {0} games with {1} ({2} new).",
+                            "Synchronized {0} games with {1} ({2} added, {3} updated).",
                             total,
                             serverUrl,
-                            addedCount
+                            addedCount,
+                            updatedCount
                         )
                         : string.Format(
                             "Synchronized {0} games with {1}.",

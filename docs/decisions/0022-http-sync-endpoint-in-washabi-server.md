@@ -62,7 +62,8 @@ across container replacements.
 > **Update:** The single full-export `POST /api/sync` endpoint was replaced by
 > the incremental, resumable API (`GET /api/sync/library`,
 > `POST /api/sync/games`, `POST /api/sync/reconcile`); see
-> [0024 — Incremental, resumable Playnite synchronization](0024-incremental-resumable-playnite-sync.md).
+> [0024 — Incremental, resumable Playnite synchronization (obsolete)](obsolete/0024-incremental-resumable-playnite-sync.md)
+> and [0033 — Metadata fingerprint for incremental updates](0033-metadata-fingerprint-for-incremental-updates.md).
 > The HTTP sync endpoint, shared token protection, and persistent data volume
 > decisions above remain in effect.
 >

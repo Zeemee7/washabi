@@ -31,8 +31,8 @@ at all.
 ## Decision
 
 Keep a small `EXAMPLE_GAMES` constant in `app.js` with the three required
-titles, descriptions, genres, and years, using the shared placeholder
-thumbnail. When `data/games.json` returns 404 or contains an empty `games`
+titles, descriptions, release years, and source libraries, using the shared
+placeholder thumbnail. When `data/games.json` returns 404 or contains an empty `games`
 array, the frontend renders these games with an "Example" badge on every card
 and a notice explaining that they will be replaced by synchronized games.
 Search and counts operate on the examples like on a real library. A missing

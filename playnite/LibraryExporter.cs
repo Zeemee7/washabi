@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using Playnite.SDK;
 using Playnite.SDK.Data;
@@ -19,12 +20,73 @@ namespace Washabi.Playnite
             this.logger = logger;
         }
 
-        public ExportBundle BuildBundle(string destination)
+        public List<PreparedGame> PrepareGames()
         {
-            return BuildBundle(destination, api.Database.Games);
+            var prepared = new List<PreparedGame>();
+            var processed = new HashSet<Guid>();
+            var duplicateGroups = DuplicateHiderIntegration.GetCopyGroups(api, logger);
+
+            if (duplicateGroups != null)
+            {
+                foreach (var entry in duplicateGroups)
+                {
+                    var group = entry.Value;
+                    if (group == null || group.Count == 0 || processed.Contains(entry.Key))
+                    {
+                        continue;
+                    }
+                    if (group.Any(game => processed.Contains(game.Id)))
+                    {
+                        continue;
+                    }
+
+                    foreach (var member in group)
+                    {
+                        processed.Add(member.Id);
+                    }
+
+                    var canonical = group.FirstOrDefault(game => !game.Hidden);
+                    if (canonical == null)
+                    {
+                        continue;
+                    }
+
+                    var sourceLibraries = new List<string>();
+                    foreach (var member in group)
+                    {
+                        sourceLibraries.Add(GetSourceLibraryName(member));
+                    }
+                    prepared.Add(CreatePreparedGame(canonical, sourceLibraries));
+                }
+            }
+
+            foreach (var game in api.Database.Games)
+            {
+                if (processed.Contains(game.Id))
+                {
+                    continue;
+                }
+                processed.Add(game.Id);
+                if (game.Hidden)
+                {
+                    continue;
+                }
+
+                prepared.Add(
+                    CreatePreparedGame(
+                        game,
+                        new List<string> { GetSourceLibraryName(game) }
+                    )
+                );
+            }
+
+            return prepared;
         }
 
-        public ExportBundle BuildBundle(string destination, IEnumerable<Game> sourceGames)
+        public ExportBundle BuildBundle(
+            string destination,
+            IEnumerable<PreparedGame> sourceGames
+        )
         {
             var thumbnailDirectory = Path.Combine(destination, "thumbnails");
             Directory.CreateDirectory(thumbnailDirectory);
@@ -51,29 +113,59 @@ namespace Washabi.Playnite
             };
         }
 
-        private PlayniteExportGame ExportGame(Game game, string thumbnailDirectory)
+        private PreparedGame CreatePreparedGame(
+            Game game,
+            IEnumerable<string> sourceLibraries
+        )
         {
-            var genres = new List<string>();
-            if (game.Genres != null)
-            {
-                foreach (var genre in game.Genres)
-                {
-                    if (!string.IsNullOrWhiteSpace(genre.Name))
-                    {
-                        genres.Add(genre.Name);
-                    }
-                }
-            }
+            var title = GameMetadata.PlainText(game.Name);
+            var description = GameMetadata.PlainText(game.Description);
+            var year = GetReleaseYear(game);
+            var libraries = GameMetadata.NormalizeSourceLibraries(sourceLibraries);
+            var metadataHash = GameMetadata.ComputeMetadataHash(
+                title,
+                description,
+                year,
+                libraries,
+                GetThumbnailFingerprint(game)
+            );
 
+            return new PreparedGame
+            {
+                Game = game,
+                Title = title,
+                Description = description,
+                Year = year,
+                SourceLibraries = libraries,
+                MetadataHash = metadataHash
+            };
+        }
+
+        private PlayniteExportGame ExportGame(
+            PreparedGame prepared,
+            string thumbnailDirectory
+        )
+        {
+            var game = prepared.Game;
             return new PlayniteExportGame
             {
                 Id = game.Id.ToString(),
-                Name = game.Name,
-                Description = game.Description,
-                Genres = genres,
+                Name = prepared.Title,
+                Description = prepared.Description,
                 ReleaseDate = FormatReleaseDate(game.ReleaseDate),
-                Thumbnail = ExportThumbnail(game, thumbnailDirectory)
+                SourceLibraries = prepared.SourceLibraries,
+                Thumbnail = ExportThumbnail(game, thumbnailDirectory),
+                MetadataHash = prepared.MetadataHash
             };
+        }
+
+        private static int? GetReleaseYear(Game game)
+        {
+            if (!game.ReleaseDate.HasValue || game.ReleaseDate.Value.Year <= 0)
+            {
+                return null;
+            }
+            return game.ReleaseDate.Value.Year;
         }
 
         private static string FormatReleaseDate(ReleaseDate? releaseDate)
@@ -93,6 +185,50 @@ namespace Washabi.Playnite
                 return string.Format("{0:D4}-{1:D2}", value.Year, value.Month.Value);
             }
             return string.Format("{0:D4}", value.Year);
+        }
+
+        private string GetSourceLibraryName(Game game)
+        {
+            if (game.Source != null && !string.IsNullOrWhiteSpace(game.Source.Name))
+            {
+                return game.Source.Name;
+            }
+
+            if (game.PluginId != Guid.Empty)
+            {
+                var plugin = api.Addons.Plugins.FirstOrDefault(
+                    candidate => candidate.Id == game.PluginId
+                );
+                if (plugin != null && !string.IsNullOrWhiteSpace(plugin.Name))
+                {
+                    return plugin.Name;
+                }
+            }
+
+            return "Playnite";
+        }
+
+        private string GetThumbnailFingerprint(Game game)
+        {
+            if (string.IsNullOrWhiteSpace(game.CoverImage))
+            {
+                return "missing";
+            }
+
+            var coverValue = game.CoverImage.Trim();
+            if (coverValue.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+                coverValue.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ||
+                coverValue.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase))
+            {
+                return "url:" + coverValue;
+            }
+
+            var coverPath = ResolveLocalCover(coverValue);
+            if (coverPath == null)
+            {
+                return "missing";
+            }
+            return GameMetadata.HashFile(coverPath);
         }
 
         private string ExportThumbnail(Game game, string thumbnailDirectory)

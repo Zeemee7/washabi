@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Playnite.SDK.Data;
+using Playnite.SDK.Models;
 
 namespace Washabi.Playnite
 {
@@ -20,14 +21,32 @@ namespace Washabi.Playnite
         [SerializationPropertyName("Description")]
         public string Description { get; set; }
 
-        [SerializationPropertyName("Genres")]
-        public List<string> Genres { get; set; }
-
         [SerializationPropertyName("ReleaseDate")]
         public string ReleaseDate { get; set; }
 
+        [SerializationPropertyName("SourceLibraries")]
+        public List<string> SourceLibraries { get; set; }
+
         [SerializationPropertyName("Thumbnail")]
         public string Thumbnail { get; set; }
+
+        [SerializationPropertyName("MetadataHash")]
+        public string MetadataHash { get; set; }
+    }
+
+    internal sealed class PreparedGame
+    {
+        public Game Game { get; set; }
+
+        public string Title { get; set; }
+
+        public string Description { get; set; }
+
+        public int? Year { get; set; }
+
+        public List<string> SourceLibraries { get; set; }
+
+        public string MetadataHash { get; set; }
     }
 
     internal sealed class ExportBundle
@@ -55,12 +74,21 @@ namespace Washabi.Playnite
 
         [SerializationPropertyName("playniteId")]
         public string PlayniteId { get; set; }
+
+        [SerializationPropertyName("metadataHash")]
+        public string MetadataHash { get; set; }
+
+        [SerializationPropertyName("missingMetadata")]
+        public bool MissingMetadata { get; set; }
     }
 
     internal sealed class AddGamesResult
     {
         [SerializationPropertyName("added")]
         public List<string> Added { get; set; }
+
+        [SerializationPropertyName("updated")]
+        public List<string> Updated { get; set; }
 
         [SerializationPropertyName("skipped")]
         public List<string> Skipped { get; set; }

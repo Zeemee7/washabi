@@ -6,17 +6,22 @@ designed for mature gamers with a serious interest in gaming and a large
 library: a calm, refined dark interface puts cover art and titles first, and
 fuzzy title search filters up to thousands of games as you type.
 
-Each game has a title, description, and thumbnail. No game list or metadata
-is stored in the repository; until the library is synchronized, the page shows
-three marked example games (Doom, Dune 2, Goblins 3). The library is synchronized
-automatically from the user's [Playnite](https://github.com/JosefNemec/Playnite)
-library by the C# Playnite plugin **Washabi Sync**, configured in Playnite's
-standard settings UI, which sends only missing games over HTTP
-in incremental, resumable batches to the Washabi server, whether it runs
-locally or at `games.simon-erhardt.de`, and reconciles removed games. The
-server stores the library in a persistent data volume. Releases are triggered
-from the developer machine with a UTC date-and-time based release version tag
-and publish a GitHub release with the versioned Playnite extension plus a
+Each game has a title, description, thumbnail, release year, and one or more
+source libraries (for example Steam, GOG, or Epic). No game list or metadata is
+stored in the repository; until the library is synchronized, the page shows
+three marked example games (Doom, Dune 2, Goblins 3). The library is
+synchronized automatically from the user's
+[Playnite](https://github.com/JosefNemec/Playnite) library by the C# Playnite
+plugin **Washabi Sync**, configured in Playnite's standard settings UI. Using
+the results of Playnite's
+[DuplicateHider](https://github.com/felixkmh/DuplicateHider) extension, duplicate
+copies are merged into one game with multiple source libraries while hidden
+games are removed. Only new, incomplete, or changed games are sent over HTTP in
+incremental, resumable batches to the Washabi server, whether it runs locally
+or at `games.simon-erhardt.de`, and removed games are reconciled. The server
+stores the library in a persistent data volume. Releases are triggered from the
+developer machine with a UTC date-and-time based release version tag and
+publish a GitHub release with the versioned Playnite extension plus a
 release-tagged Docker image.
 
 The app is publicly available at <https://games.simon-erhardt.de> as part of
@@ -53,11 +58,14 @@ the HTTP sync endpoint is protected by a shared token.
   - [Tag the release Docker image from the commit-SHA image build](docs/decisions/0021-docker-release-image-retagged-from-main-build.md)
   - [HTTP sync endpoint in the Washabi server](docs/decisions/0022-http-sync-endpoint-in-washabi-server.md)
   - [Python standard-library HTTP server replacing nginx](docs/decisions/0023-python-stdlib-http-server.md)
-  - [Incremental, resumable Playnite synchronization](docs/decisions/0024-incremental-resumable-playnite-sync.md)
+  - [Incremental, resumable Playnite synchronization (obsolete)](docs/decisions/obsolete/0024-incremental-resumable-playnite-sync.md)
   - [Stable Playnite game identity for incremental sync](docs/decisions/0025-stable-playnite-game-identity.md)
   - [Release versions without source or build references (obsolete)](docs/decisions/obsolete/0026-release-versions-without-source-or-build-references.md)
   - [Release version as UTC date and time](docs/decisions/0027-release-version-as-utc-date-and-time.md)
   - [Configure the Playnite plugin in Playnite's settings UI](docs/decisions/0028-playnite-plugin-settings-in-playnite-ui.md)
   - [Playnite plugin branding and shared project logo](docs/decisions/0029-playnite-plugin-branding-and-logo.md)
   - [Release version in the Playnite DLL file version](docs/decisions/0030-playnite-dll-file-version.md)
+  - [Game metadata schema with release year and source libraries](docs/decisions/0031-game-metadata-schema.md)
+  - [Use DuplicateHider results for duplicates and hidden games](docs/decisions/0032-duplicatehider-source-merging.md)
+  - [Metadata fingerprint for incremental updates](docs/decisions/0033-metadata-fingerprint-for-incremental-updates.md)
 - [Requirements](requirements.md)

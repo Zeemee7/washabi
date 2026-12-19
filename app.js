@@ -13,22 +13,22 @@ const SEARCH_DEBOUNCE_MS = 100;
 const EXAMPLE_GAMES = [
   {
     title: "Doom",
-    genre: "First-person shooter",
     year: 1993,
+    sourceLibraries: ["Steam", "GOG"],
     description:
       "The classic fast-paced demon-slaying shooter that defined the genre.",
   },
   {
     title: "Dune 2",
-    genre: "Real-time strategy",
     year: 1992,
+    sourceLibraries: ["GOG"],
     description:
       "The seminal real-time strategy game of desert warfare and spice harvesting.",
   },
   {
     title: "Goblins 3",
-    genre: "Point-and-click adventure",
     year: 1993,
+    sourceLibraries: ["Steam"],
     description:
       "A humorous puzzle adventure following the goblin Blount on his quest.",
   },
@@ -108,14 +108,29 @@ function createGameCard(game) {
   title.textContent = game.title;
   body.append(title);
 
-  const metaParts = [game.genre, game.year].filter(
-    (value) => value !== undefined && value !== null && value !== ""
-  );
-  if (metaParts.length > 0) {
+  if (game.year !== undefined && game.year !== null && game.year !== "") {
     const meta = document.createElement("p");
     meta.className = "game-meta";
-    meta.textContent = metaParts.join(" · ");
+    meta.textContent = String(game.year);
     body.append(meta);
+  }
+
+  const sourceLibraries = Array.isArray(game.sourceLibraries)
+    ? game.sourceLibraries.filter(
+        (value) => typeof value === "string" && value.trim()
+      )
+    : [];
+  if (sourceLibraries.length > 0) {
+    const sources = document.createElement("ul");
+    sources.className = "game-sources";
+    sources.setAttribute("aria-label", "Source libraries");
+    for (const library of sourceLibraries) {
+      const item = document.createElement("li");
+      item.className = "game-source";
+      item.textContent = library;
+      sources.append(item);
+    }
+    body.append(sources);
   }
 
   if (game.description) {

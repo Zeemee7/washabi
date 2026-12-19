@@ -38,3 +38,8 @@ file can be replaced by an API without changing the page structure.
 > [0017 — Keep game data out of the repository](0017-keep-game-data-out-of-repository.md).
 > When no library is present, the frontend shows example games
 > ([0016](0016-example-games-for-empty-library.md)).
+>
+> **Update:** The stored metadata schema is now title, description, thumbnail,
+> release year, source libraries, plus sync bookkeeping (`playniteId`,
+> `metadataHash`); the unrequired `genre` field was removed. See
+> [0031 — Game metadata schema](0031-game-metadata-schema.md).
