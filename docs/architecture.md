@@ -281,9 +281,10 @@ Browser
   `VOLUME`, and sets `WASHABI_DATA_DIR=/app/data`. `.dockerignore` keeps
   unrelated repository files out of the build context.
 - **Continuous integration:** `.github/workflows/publish.yml` runs on every
-  push to `main` and via `workflow_dispatch`: runs the test suite, then builds
-  the image and pushes it to GHCR as `ghcr.io/zeemee7/washabi` tagged `latest`
-  and commit SHA.
+  push to `main` and via `workflow_dispatch`: runs the test suite, builds the
+  Playnite plugin in Release configuration with the .NET SDK, then builds the
+  image and pushes it to GHCR as `ghcr.io/zeemee7/washabi` tagged `latest` and
+  commit SHA.
 - **Releases:** `scripts/release.sh` fetches the latest commit on `main`,
   creates a UTC date/time release tag (`YYYYMMDD.HHMMSS.0.0`), and pushes it.
   `.github/workflows/release.yml` validates the tag/commit, runs tests, stamps

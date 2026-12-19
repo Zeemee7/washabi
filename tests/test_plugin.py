@@ -136,6 +136,14 @@ class PlaynitePluginTestCase(unittest.TestCase):
         self.assertNotIn("import/playnite-export.json", workflow)
         self.assertNotIn("packages: write\n  contents: write", workflow)
 
+    def test_publish_workflow_builds_playnite_plugin(self):
+        workflow = (
+            ROOT / ".github" / "workflows" / "publish.yml"
+        ).read_text(encoding="utf-8")
+        self.assertIn("actions/setup-dotnet@", workflow)
+        self.assertIn("dotnet build playnite/Washabi.Playnite.csproj", workflow)
+        self.assertIn("--configuration Release", workflow)
+
     def test_dockerfile_runs_washabi_server_with_data_volume(self):
         dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
         self.assertIn("scripts/server.py", dockerfile)
