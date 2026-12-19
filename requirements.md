@@ -1,7 +1,7 @@
 # Requirements
 
 ## General Requirements
-- The project is called "washabi". The name is derived from the phrase “Was habe ich,” which is pronounced “Was hab' i” in the South German dialect.
+- The project is called "Washabi". The name is derived from the phrase “Was habe ich,” which is pronounced “Was hab' i” in the South German dialect.
 - The project's logo is a stylized wasabi root.
 - Users of the project are able to view their game library in a web browser.
 - The target audience are mature gamers with a serious interest in gaming and a large game library.
@@ -20,12 +20,12 @@
   - "Goblins 3"
 
 ## Playnite integration
-- The user's game library present in [Playnite](github.com/JosefNemec/Playnite) is synchronized with the washabi game library:
-  - Games that are present in Playnite but not in washabi are added to washabi.
-  - Games not in Playnite (anymore) but still in washabi are removed from washabi.
+- The user's game library present in [Playnite](github.com/JosefNemec/Playnite) is synchronized with the Washabi game library:
+  - Games that are present in Playnite but not in Washabi are added to Washabi.
+  - Games not in Playnite (anymore) but still in Washabi are removed from Washabi.
   - Washabi's required game metadata is taken from the game dataset in Playnite.
 - The synchronization takes place automatically without any user interaction, when the user opens Playnite, after Playnite has updated all libraries and is done fetching metadata from its providers.
-- The synchronization is incremental, only games that are not part of washabi's game library are transferred from Playnite to washabi.
+- The synchronization is incremental, only games that are not part of Washabi's game library are transferred from Playnite to Washabi.
 - If the synchronization is cancelled, already transferred games should not be required to transfer again later.
 - The synchronization is possible via HTTP, no matter how/where the game library runs (e.g. locally or on `simon-erhardt.de`).
 - If a Playnite extension is part of the project, it is a plugin, not a script (see the [Playnite extension introduction](https://api.playnite.link/docs/tutorials/extensions/intro.html) for a reasoning.

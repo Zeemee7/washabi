@@ -2,7 +2,7 @@
 
 ## Context
 
-washabi previously shipped a purely static site in an nginx container. The new
+Washabi previously shipped a purely static site in an nginx container. The new
 HTTP sync requirement (decision 0022) adds a warm stateful endpoint that must
 receive uploads, run the existing Python sync module, serve the updated
 library files, and persist them in a writable data directory. The project

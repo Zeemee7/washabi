@@ -55,4 +55,4 @@ repository.
 > instead of nginx, so the same container serves the frontend and the HTTP sync
 > API and stores game data in `/app/data`; see
 > [0023 — Python standard-library HTTP server replacing nginx](0023-python-stdlib-http-server.md)
-> and [0022 — HTTP sync endpoint in the washabi server](0022-http-sync-endpoint-in-washabi-server.md).
+> and [0022 — HTTP sync endpoint in the Washabi server](0022-http-sync-endpoint-in-washabi-server.md).

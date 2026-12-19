@@ -3,8 +3,8 @@
 ## Context
 
 Incremental synchronization requires deciding which Playnite games are
-already present in washabi without transferring their metadata. The previous
-full-replacement sync derived washabi game IDs from title slugs and did not
+already present in Washabi without transferring their metadata. The previous
+full-replacement sync derived Washabi game IDs from title slugs and did not
 store the Playnite game identifier. Renaming a game in Playnite would therefore
 look like removing one game and adding another. Existing deployed libraries
 already contain games stored without a Playnite identifier.
@@ -30,8 +30,8 @@ already contain games stored without a Playnite identifier.
 ## Decision
 
 The Playnite plugin exports each game's stable Playnite GUID as `Id`
-(`game.Id.ToString()`), while washabi's normalized library records store it as
-`playniteId` (or `null` for exports without an ID). Matching a washabi game
+(`game.Id.ToString()`), while Washabi's normalized library records store it as
+`playniteId` (or `null` for exports without an ID). Matching a Washabi game
 with an incoming Playnite game works as follows:
 
 - If both sides have a `playniteId`, compare them case-insensitively; a
@@ -41,6 +41,6 @@ with an incoming Playnite game works as follows:
   titles. Matches are consumed one-to-one so duplicate titles can still be
   added and removed individually.
 
-washabi's readable `id` field remains a unique lowercase ASCII title slug
+Washabi's readable `id` field remains a unique lowercase ASCII title slug
 (`doom`, `doom-2`, ...) used for URLs, thumbnail filenames, and the frontend;
 the Playnite GUID is only an internal synchronization key.

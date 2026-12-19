@@ -1,4 +1,4 @@
-# 0022 — HTTP sync endpoint in the washabi server
+# 0022 — HTTP sync endpoint in the Washabi server
 
 ## Context
 
@@ -9,7 +9,7 @@ to GitHub through the GitHub API, and GitHub Actions rebuilt the Docker image
 with the generated library data inside it (decision 0010). That flow required a
 GitHub token, a successful CI run, a new image build, and a redeployment of the
 container before updated games became visible; it also could not update a
-locally running washabi instance.
+locally running Washabi instance.
 
 ## Options
 
@@ -21,10 +21,10 @@ locally running washabi instance.
     cannot sync directly to a local server; couples every sync to GitHub.
 - **Add a sync API to the external `simon-erhardt.de` server**
   - Pros: works remotely.
-  - Cons: puts washabi-specific logic and storage into another project,
+  - Cons: puts Washabi-specific logic and storage into another project,
     contradicts the deployment boundary, and still leaves local instances
     without sync.
-- **Expose an authenticated HTTP sync endpoint in the washabi server itself**
+- **Expose an authenticated HTTP sync endpoint in the Washabi server itself**
   - Pros: the Playnite plugin only needs a configurable server URL and shared
     token; works identically against `http://localhost:8000` and
     `https://games.simon-erhardt.de`; receives data directly and writes it
@@ -35,7 +35,7 @@ locally running washabi instance.
 
 ## Decision
 
-The washabi server exposes `POST /api/sync` (plus `GET /api/health`). The
+The Washabi server exposes `POST /api/sync` (plus `GET /api/health`). The
 endpoint accepts a Playnite export as `application/json`,
 `multipart/form-data` (`export` JSON part plus thumbnail files), or an
 `application/zip` archive containing `playnite-export.json` and optional

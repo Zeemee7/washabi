@@ -2,7 +2,7 @@
 
 ## Overview
 
-washabi is a small web application that presents one user's game library in the
+Washabi is a small web application that presents one user's game library in the
 browser and accepts incremental library updates from Playnite over HTTP. The
 repository contains no game list or metadata: the library data and thumbnail
 images (`data/games.json`, `data/thumbnails/`) are stored at runtime in a
@@ -21,8 +21,8 @@ marked example games.
 - **Single user (viewer)** — opens `https://games.simon-erhardt.de` in a web
   browser from any device. No login is required.
 - **Single user (Playnite on Windows)** — opens Playnite; its schedule/library
-  update fetches library games and metadata, then the washabi Playnite plugin
-  automatically compares the library with the configured washabi server,
+  update fetches library games and metadata, then the Washabi Playnite plugin
+  automatically compares the library with the configured Washabi server,
   uploads only missing games in resumable batches, and reconciles removals
   (for example against a local instance or `https://games.simon-erhardt.de`).
 - **Playnite** — desktop game library manager and authoritative source of game
@@ -33,7 +33,7 @@ marked example games.
 - **GitHub / GitHub Actions** — repository host, CI (tests), Docker image
   publisher, and release publisher (GitHub Releases with the versioned Playnite
   plugin; tag-triggered release workflow).
-- **GitHub Container Registry (GHCR)** — stores the published washabi Docker
+- **GitHub Container Registry (GHCR)** — stores the published Washabi Docker
   images (`ghcr.io/zeemee7/washabi`), tagged with the commit SHA and `latest`
   by the main workflow and with the release version by the release workflow.
 - **External `simon-erhardt.de` integration** — consumes the published Docker
@@ -46,16 +46,16 @@ marked example games.
 Playnite (Windows desktop)
   └── playnite/ C# GenericPlugin (Washabi.Playnite.dll + extension.yaml)
         ├── overrides OnLibraryUpdated (after Playnite library/metadata update)
-        ├── GET /api/sync/library → existing washabi game identities
+        ├── GET /api/sync/library → existing Washabi game identities
         ├── matches by Playnite GUID (title fallback for legacy entries)
         ├── builds export bundles: playnite-export.json + copied covers
-        │     only for games missing from washabi (batches of 25)
+        │     only for games missing from Washabi (batches of 25)
         ├── POST /api/sync/games → zip of each missing-game batch
         └── POST /api/sync/reconcile → identities of all Playnite games
               (Authorization: Bearer <syncToken>; serverUrl configured locally)
               │
               ▼
-washabi server (scripts/server.py, Python standard library)
+Washabi server (scripts/server.py, Python standard library)
   ├── ThreadingHTTPServer on port 80 (Docker) or 8000 (local default)
   ├── static frontend: index.html, styles.css, app.js, assets/, data/
   ├── GET /api/health (public)
@@ -133,7 +133,7 @@ Browser
   Framework 4.6.2 (`Washabi.Playnite.csproj`, `PlayniteSDK` 6.20.0,
   `extension.yaml` with `Type: GenericPlugin` and `Module:
   Washabi.Playnite.dll`). It adds two Extensions menu items ("Sync library to
-  washabi", "Export library for washabi") and overrides `OnLibraryUpdated`,
+  Washabi", "Export library for Washabi") and overrides `OnLibraryUpdated`,
   which Playnite calls automatically after all library plugins finish updating
   and fetching metadata.
 - **Automatic flow:** `OnLibraryUpdated` runs the sync in the background. The
@@ -173,7 +173,7 @@ Browser
     thumbnails, atomically updates `games.json`, and returns `added`,
     `skipped`, and `total`.
   - `POST /api/sync/reconcile` accepts `application/json` with the identities
-    of all current Playnite games, removes washabi games absent from that
+    of all current Playnite games, removes Washabi games absent from that
     list, prunes unreferenced thumbnails, and returns `removed` and `total`.
 
   Uploads are bounded by a configurable maximum size (`max_upload_bytes`,
@@ -183,7 +183,7 @@ Browser
   export: `python3 scripts/sync_playnite.py playnite.json`. It accepts
   `{ "games": [...] }` or a bare array with case-insensitive field names.
 - **Sync semantics:** synchronization is incremental and resumable. Only games
-  missing from washabi are transferred and added; existing games are left
+  missing from Washabi are transferred and added; existing games are left
   untouched, and games missing from Playnite are removed during
   reconciliation. If a sync is cancelled or fails after some batches, those
   games remain stored, the next run skips them when reading the library
@@ -343,7 +343,7 @@ Browser
 - [0019 — TrunkVer release tags and automated GitHub releases (obsolete)](decisions/obsolete/0019-trunkver-release-tags-and-automated-github-releases.md)
 - [0020 — Map the TrunkVer release tag to a numeric Playnite plugin version (obsolete)](decisions/obsolete/0020-playnite-plugin-version-mapping.md)
 - [0021 — Tag the release Docker image from the commit-SHA image build](decisions/0021-docker-release-image-retagged-from-main-build.md)
-- [0022 — HTTP sync endpoint in the washabi server](decisions/0022-http-sync-endpoint-in-washabi-server.md)
+- [0022 — HTTP sync endpoint in the Washabi server](decisions/0022-http-sync-endpoint-in-washabi-server.md)
 - [0023 — Python standard-library HTTP server replacing nginx](decisions/0023-python-stdlib-http-server.md)
 - [0024 — Incremental, resumable Playnite synchronization](decisions/0024-incremental-resumable-playnite-sync.md)
 - [0025 — Stable Playnite game identity for incremental sync](decisions/0025-stable-playnite-game-identity.md)

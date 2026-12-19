@@ -36,14 +36,14 @@ namespace Washabi.Playnite
         {
             yield return new MainMenuItem
             {
-                Description = "Sync library to washabi",
+                Description = "Sync library to Washabi",
                 MenuSection = "@",
                 Action = _ => Task.Run(() => SyncLibraryAsync(true))
             };
 
             yield return new MainMenuItem
             {
-                Description = "Export library for washabi",
+                Description = "Export library for Washabi",
                 MenuSection = "@",
                 Action = _ => StartExport()
             };
@@ -168,7 +168,7 @@ namespace Washabi.Playnite
                 Log("Sync failed: " + ex.Message, ex);
                 if (showResult)
                 {
-                    ShowMessage("washabi sync failed: " + ex.Message);
+                    ShowMessage("Washabi sync failed: " + ex.Message);
                 }
             }
             finally
@@ -192,14 +192,14 @@ namespace Washabi.Playnite
                 var bundle = exporter.BuildBundle(tempDirectory);
                 exporter.CopyExportTo(bundle, targetPath);
 
-                var message = string.Format("Exported {0} games for washabi.", bundle.GameCount);
+                var message = string.Format("Exported {0} games for Washabi.", bundle.GameCount);
                 Log(message, null);
                 ShowMessage(message);
             }
             catch (Exception ex)
             {
                 Log("Export failed: " + ex.Message, ex);
-                ShowMessage("washabi export failed: " + ex.Message);
+                ShowMessage("Washabi export failed: " + ex.Message);
             }
             finally
             {

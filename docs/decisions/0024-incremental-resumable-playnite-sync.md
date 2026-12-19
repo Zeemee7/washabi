@@ -3,8 +3,8 @@
 ## Context
 
 The requirements now state that synchronization is incremental: only games
-that are not part of washabi's game library are transferred from Playnite to
-washabi. If a synchronization is cancelled, games that were already
+that are not part of Washabi's game library are transferred from Playnite to
+Washabi. If a synchronization is cancelled, games that were already
 transferred must not have to be transferred again later. Previously the
 Playnite plugin built one zip with the entire library and posted it to
 `POST /api/sync`, where the server replaced `games.json` and the whole
@@ -19,8 +19,8 @@ thumbnail on every sync and lost all progress if the upload was interrupted.
     re-transferred on every run) and loses all progress on cancellation.
 - **Plugin still sends the full export; the server ignores games it already has**
   - Pros: minimal protocol change; resumable after a completed request.
-  - Cons: still transfers all games from Playnite to washabi over HTTP, which
-    directly contradicts "only games that are not part of washabi's game
+  - Cons: still transfers all games from Playnite to Washabi over HTTP, which
+    directly contradicts "only games that are not part of Washabi's game
     library are transferred"; a cancelled upload still wastes the transfer.
 - **Plugin fetches library identities, uploads missing games in persisted
   batches, then reconciles removals**
@@ -60,7 +60,7 @@ remain in the library; the next sync skips them because they appear in
 `GET /api/sync/library`, and reconciliation runs only after all missing games
 are present. Batch add responses report `added`, `skipped`, and `total`;
 reconcile responses report `removed` and `total`. As required by "only games
-that are not part of washabi's game library are transferred", existing games
+that are not part of Washabi's game library are transferred", existing games
 are not updated by the sync. The offline CLI `scripts/sync_playnite.py` uses
 the same incremental semantics locally (add missing, keep existing unchanged,
 remove absent, prune stale thumbnails). All sync endpoints keep the existing

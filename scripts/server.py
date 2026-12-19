@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Serve the washabi web app and accept Playnite library syncs over HTTP."""
+"""Serve the Washabi web app and accept Playnite library syncs over HTTP."""
 
 from __future__ import annotations
 
@@ -55,7 +55,7 @@ class WashabiServer(ThreadingHTTPServer):
 
 
 class WashabiHandler(BaseHTTPRequestHandler):
-    server_version = "washabi"
+    server_version = "Washabi"
     protocol_version = "HTTP/1.1"
 
     @property
@@ -465,7 +465,7 @@ def create_server(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Serve the washabi web app and HTTP sync endpoint."
+        description="Serve the Washabi web app and HTTP sync endpoint."
     )
     parser.add_argument("--host", default=DEFAULT_HOST)
     parser.add_argument(
@@ -485,7 +485,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     state = "enabled" if token else "disabled (set WASHABI_SYNC_TOKEN)"
     print(
-        f"washabi server listening on http://{args.host}:{args.port} "
+        f"Washabi server listening on http://{args.host}:{args.port} "
         f"(sync {state})",
         flush=True,
     )

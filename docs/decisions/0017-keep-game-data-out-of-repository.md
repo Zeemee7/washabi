@@ -43,4 +43,4 @@ when a generated library is present.
 > **Update:** Game data is now stored in a persistent runtime data volume
 > (`/app/data`) instead of being baked into the Docker image by CI; it remains
 > absent from the repository. See
-> [0022 — HTTP sync endpoint in the washabi server](0022-http-sync-endpoint-in-washabi-server.md).
+> [0022 — HTTP sync endpoint in the Washabi server](0022-http-sync-endpoint-in-washabi-server.md).

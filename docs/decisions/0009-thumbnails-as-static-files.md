@@ -3,7 +3,7 @@
 ## Context
 
 The requirements now define each game's metadata as title, description, and
-thumbnail. Previously washabi only stored title, genre, year, and description.
+thumbnail. Previously Washabi only stored title, genre, year, and description.
 Playnite stores game cover art as database image files or remote URLs. The web
 app is static and must work when a game has no cover image at all.
 

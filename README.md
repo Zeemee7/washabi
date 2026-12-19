@@ -1,6 +1,6 @@
-# washabi
+# Washabi
 
-**washabi** — from the South German “Was habe ich?” (“What do I have?”) — is a
+**Washabi** — from the South German “Was habe ich?” (“What do I have?”) — is a
 small web application for viewing a personal game library in the browser. It is
 designed for mature gamers with a serious interest in gaming and a large
 library: a calm, refined dark interface puts cover art and titles first, and
@@ -11,7 +11,7 @@ is stored in the repository; until the library is synchronized, the page shows
 three marked example games (Doom, Dune 2, Goblins 3). The library is synchronized
 automatically from the user's [Playnite](https://github.com/JosefNemec/Playnite)
 library by a small C# Playnite plugin that sends only missing games over HTTP
-in incremental, resumable batches to the washabi server, whether it runs
+in incremental, resumable batches to the Washabi server, whether it runs
 locally or at `games.simon-erhardt.de`, and reconciles removed games. The
 server stores the library in a persistent data volume. Releases are triggered
 from the developer machine with a UTC date-and-time based release version tag
@@ -50,7 +50,7 @@ the HTTP sync endpoint is protected by a shared token.
   - [TrunkVer release tags and automated GitHub releases (obsolete)](docs/decisions/obsolete/0019-trunkver-release-tags-and-automated-github-releases.md)
   - [Map the TrunkVer release tag to a numeric Playnite plugin version (obsolete)](docs/decisions/obsolete/0020-playnite-plugin-version-mapping.md)
   - [Tag the release Docker image from the commit-SHA image build](docs/decisions/0021-docker-release-image-retagged-from-main-build.md)
-  - [HTTP sync endpoint in the washabi server](docs/decisions/0022-http-sync-endpoint-in-washabi-server.md)
+  - [HTTP sync endpoint in the Washabi server](docs/decisions/0022-http-sync-endpoint-in-washabi-server.md)
   - [Python standard-library HTTP server replacing nginx](docs/decisions/0023-python-stdlib-http-server.md)
   - [Incremental, resumable Playnite synchronization](docs/decisions/0024-incremental-resumable-playnite-sync.md)
   - [Stable Playnite game identity for incremental sync](docs/decisions/0025-stable-playnite-game-identity.md)

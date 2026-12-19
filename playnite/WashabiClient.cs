@@ -26,7 +26,7 @@ namespace Washabi.Playnite
                 "Bearer",
                 token
             );
-            http.DefaultRequestHeaders.Add("User-Agent", "washabi-playnite-plugin");
+            http.DefaultRequestHeaders.Add("User-Agent", "Washabi-Playnite-Plugin");
         }
 
         public async Task<LibrarySnapshot> GetLibraryAsync()
@@ -99,7 +99,7 @@ namespace Washabi.Playnite
                     ? responseBody.Substring(0, 500)
                     : responseBody;
                 throw new InvalidOperationException(
-                    "washabi server request to " + uri +
+                    "Washabi server request to " + uri +
                     " failed with " + (int)response.StatusCode + ": " + details
                 );
             }

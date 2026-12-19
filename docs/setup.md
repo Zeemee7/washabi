@@ -2,7 +2,7 @@
 
 ## Local development
 
-Run the washabi server with Python's standard library:
+Run the Washabi server with Python's standard library:
 
 ```sh
 WASHABI_SYNC_TOKEN=change-me python3 scripts/server.py
@@ -45,7 +45,7 @@ Framework 4.6.2 with `PlayniteSDK`). To install or update it:
 3. Create `config.json` in the plugin's user data directory — for installed
    Playnite `%AppData%\Playnite\ExtensionsData\a6084ec8-32aa-44ea-b226-634e2058a5b6\config.json`
    (portable: the Playnite data folder's `ExtensionsData\a6084ec8-32aa-44ea-b226-634e2058a5b6\`)
-   — with the washabi server URL and the shared sync token (see
+   — with the Washabi server URL and the shared sync token (see
    `playnite/config.example.json`):
 
    ```json
@@ -73,8 +73,8 @@ Framework 4.6.2 with `PlayniteSDK`). To install or update it:
    are left untouched. No user interaction is required. Failures are logged to
    `sync.log` in the plugin's user data directory.
 
-The Extensions menu also offers **Sync library to washabi** (manual push) and
-**Export library for washabi** (writes a JSON file plus `thumbnails/` for the
+The Extensions menu also offers **Sync library to Washabi** (manual push) and
+**Export library for Washabi** (writes a JSON file plus `thumbnails/` for the
 offline CLI).
 
 ### HTTP sync API
@@ -103,7 +103,7 @@ server token returns 503.
   untouched.
 - `POST /api/sync/reconcile` — accepts `application/json` with a Playnite export
   whose games identify the complete current Playnite library (Playnite `Id`
-  and `Name` suffice). Removes washabi games absent from that list, prunes
+  and `Name` suffice). Removes Washabi games absent from that list, prunes
   unused thumbnails, and returns JSON with `removed` and `total`.
 
 Library viewing (`/`, `/data/games.json`, thumbnails) needs no authentication.
@@ -120,7 +120,7 @@ python3 scripts/sync_playnite.py path/to/playnite-export.json
 ```
 
 It incrementally updates `data/games.json` and `data/thumbnails/`: games
-missing from washabi are added (mapped title/description/genre/year/thumbnail
+missing from Washabi are added (mapped title/description/genre/year/thumbnail
 plus the optional Playnite GUID), existing games are left untouched, games
 missing from Playnite are removed, and stale thumbnails are pruned. It reports
 added, skipped, and removed games. Local covers referenced by the new games

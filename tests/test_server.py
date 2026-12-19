@@ -127,7 +127,7 @@ class WashabiServerTestCase(unittest.TestCase):
     def test_serves_frontend_and_health_without_authentication(self):
         status, body = self.request("/")
         self.assertEqual(status, 200)
-        self.assertIn(b"washabi", body)
+        self.assertIn(b"Washabi", body)
 
         status, body = self.request("/api/health")
         self.assertEqual(status, 200)

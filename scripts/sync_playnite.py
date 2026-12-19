@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Synchronize the washabi game library with a Playnite JSON export."""
+"""Synchronize the Washabi game library with a Playnite JSON export."""
 
 from __future__ import annotations
 
@@ -234,7 +234,7 @@ def _title_key(game: dict[str, Any]) -> str:
 
 
 def identity_matches(library_game: dict[str, Any], incoming: dict[str, Any]) -> bool:
-    """Match a stored washabi game with an incoming Playnite game.
+    """Match a stored Washabi game with an incoming Playnite game.
 
     Playnite GUIDs are compared when both sides provide one. For legacy games
     or exports without a GUID, the title is used as a fallback so existing
@@ -477,7 +477,7 @@ def _persist_new_games(
 def add_games(
     source_path: str | Path, output_path: str | Path = DEFAULT_OUTPUT
 ) -> dict[str, Any]:
-    """Add games from a Playnite export that are missing from washabi."""
+    """Add games from a Playnite export that are missing from Washabi."""
     source_path = Path(source_path)
     output_path = Path(output_path)
     existing_games = load_library(output_path)
@@ -534,7 +534,7 @@ def _reconcile_existing(
 def reconcile_library(
     source_path: str | Path, output_path: str | Path = DEFAULT_OUTPUT
 ) -> dict[str, Any]:
-    """Remove washabi games that are no longer present in the Playnite export."""
+    """Remove Washabi games that are no longer present in the Playnite export."""
     source_path = Path(source_path)
     output_path = Path(output_path)
     data = json.loads(source_path.read_text(encoding="utf-8"))
@@ -617,7 +617,7 @@ def write_library(
 def sync(
     source_path: str | Path, output_path: str | Path = DEFAULT_OUTPUT
 ) -> dict[str, Any]:
-    """Incrementally synchronize a washabi library with a Playnite export."""
+    """Incrementally synchronize a Washabi library with a Playnite export."""
     source_path = Path(source_path)
     output_path = Path(output_path)
 
@@ -648,8 +648,8 @@ def sync(
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description=(
-            "Synchronize the washabi game library with a Playnite JSON export. "
-            "Games missing from washabi are added; games missing from Playnite "
+            "Synchronize the Washabi game library with a Playnite JSON export. "
+            "Games missing from Washabi are added; games missing from Playnite "
             "are removed. Existing games are left untouched."
         )
     )
@@ -659,7 +659,7 @@ def main(argv: list[str] | None = None) -> int:
         "--output",
         type=Path,
         default=DEFAULT_OUTPUT,
-        help=f"washabi library file to write (default: {DEFAULT_OUTPUT})",
+        help=f"Washabi library file to write (default: {DEFAULT_OUTPUT})",
     )
     args = parser.parse_args(argv)
 

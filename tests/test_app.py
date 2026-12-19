@@ -71,7 +71,7 @@ class LibraryTestCase(unittest.TestCase):
         with self.urlopen("/") as response:
             html = response.read().decode()
             self.assertEqual(response.status, 200)
-        self.assertIn("washabi", html)
+        self.assertIn("Washabi", html)
         self.assertIn('id="game-search"', html)
         self.assertIn('id="scroll-sentinel"', html)
         self.assertIn('id="example-notice"', html)
