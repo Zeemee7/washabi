@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -123,12 +124,26 @@ namespace Washabi.Playnite
             var description = GameMetadata.PlainText(game.Description);
             var year = GetReleaseYear(game);
             var libraries = GameMetadata.NormalizeSourceLibraries(sourceLibraries);
+            var criticScore = game.CriticScore;
+            var added = FormatAdded(game.Added);
+            var storeLinks = GameMetadata.NormalizeStoreLinks(
+                ExtractStoreLinks(game)
+            );
+            var completionStatus = ExtractCompletionStatus(game);
+            var categories = GameMetadata.NormalizeCategories(
+                ExtractCategories(game)
+            );
             var metadataHash = GameMetadata.ComputeMetadataHash(
                 title,
                 description,
                 year,
                 libraries,
-                GetThumbnailFingerprint(game)
+                GetThumbnailFingerprint(game),
+                criticScore,
+                added,
+                storeLinks,
+                completionStatus,
+                categories
             );
 
             return new PreparedGame
@@ -138,6 +153,11 @@ namespace Washabi.Playnite
                 Description = description,
                 Year = year,
                 SourceLibraries = libraries,
+                CriticScore = criticScore,
+                Added = added,
+                StoreLinks = storeLinks,
+                CompletionStatus = completionStatus,
+                Categories = categories,
                 MetadataHash = metadataHash
             };
         }
@@ -155,9 +175,80 @@ namespace Washabi.Playnite
                 Description = prepared.Description,
                 ReleaseDate = FormatReleaseDate(game.ReleaseDate),
                 SourceLibraries = prepared.SourceLibraries,
+                CriticScore = prepared.CriticScore,
+                Added = prepared.Added,
+                StoreLinks = prepared.StoreLinks,
+                CompletionStatus = prepared.CompletionStatus,
+                Categories = prepared.Categories,
                 Thumbnail = ExportThumbnail(game, thumbnailDirectory),
                 MetadataHash = prepared.MetadataHash
             };
+        }
+
+        private static string FormatAdded(DateTime? added)
+        {
+            if (!added.HasValue || added.Value.Year < 1900)
+            {
+                return null;
+            }
+
+            var value = added.Value;
+            var utc = value.Kind == DateTimeKind.Utc
+                ? value
+                : value.ToUniversalTime();
+            return utc.ToString(
+                "yyyy-MM-ddTHH:mm:ssZ",
+                CultureInfo.InvariantCulture
+            );
+        }
+
+        private static IEnumerable<StoreLinkExport> ExtractStoreLinks(Game game)
+        {
+            var links = new List<StoreLinkExport>();
+            if (game.Links != null)
+            {
+                foreach (var link in game.Links)
+                {
+                    if (link == null)
+                    {
+                        continue;
+                    }
+                    links.Add(
+                        new StoreLinkExport
+                        {
+                            Name = link.Name,
+                            Url = link.Url
+                        }
+                    );
+                }
+            }
+            return links;
+        }
+
+        private static string ExtractCompletionStatus(Game game)
+        {
+            if (game.CompletionStatus == null)
+            {
+                return null;
+            }
+            var name = GameMetadata.PlainText(game.CompletionStatus.Name);
+            return name.Length > 0 ? name : null;
+        }
+
+        private static IEnumerable<string> ExtractCategories(Game game)
+        {
+            var categories = new List<string>();
+            if (game.Categories != null)
+            {
+                foreach (var category in game.Categories)
+                {
+                    if (category != null)
+                    {
+                        categories.Add(category.Name);
+                    }
+                }
+            }
+            return categories;
         }
 
         private static int? GetReleaseYear(Game game)

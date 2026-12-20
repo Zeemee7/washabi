@@ -119,9 +119,12 @@ server token returns 503.
   - `application/json`: a Playnite export (`{"games": [...]}` or a bare array)
     without local thumbnail files.
 
-  Game metadata includes title, description, thumbnail, release year, and
-  `SourceLibraries` (multiple source libraries); see
-  [decisions/0033](../decisions/0033-metadata-fingerprint-for-incremental-updates.md).
+  Game metadata includes title, description, thumbnail, release year, source
+  libraries, critic score, date added, store links, completion status, and
+  categories (`SourceLibraries`, `CriticScore`, `Added`, `StoreLinks`,
+  `CompletionStatus`, `Categories`); see
+  [decisions/0042](../decisions/0042-extended-game-metadata-schema.md) and
+  [decisions/0044](../decisions/0044-metadata-hash-v2.md).
   Each batch is persisted atomically and returns JSON with `added`, `updated`,
   `skipped`, and `total`. Invalid input returns HTTP 400 and leaves the
   existing library untouched. Games marked `Hidden` are ignored.
@@ -137,8 +140,9 @@ Library viewing (`/`, `/data/games.json`, thumbnails) needs no authentication.
 
 `scripts/sync_playnite.py` remains usable standalone with any Playnite JSON
 export (containing a `games` array, or a bare array, with Playnite-style fields
-such as `Name`, `Description`, `ReleaseDate`, `SourceLibraries`/`Source`, and
-`Thumbnail`/`CoverImage`):
+such as `Name`, `Description`, `ReleaseDate`, `SourceLibraries`/`Source`,
+`CriticScore`, `Added`, `StoreLinks`/`Links`, `CompletionStatus`,
+`Categories`, and `Thumbnail`/`CoverImage`):
 
 ```sh
 python3 scripts/sync_playnite.py path/to/playnite-export.json
@@ -146,8 +150,9 @@ python3 scripts/sync_playnite.py path/to/playnite-export.json
 
 It incrementally updates `data/games.json` and `data/thumbnails/`: missing
 games are added, games whose metadata changed or is incomplete in Washabi are
-updated (mapped title/description/release year/source libraries/thumbnail plus
-the optional Playnite GUID and metadata hash), games missing or hidden in
+updated (mapped title/description/release year/source libraries/critic
+score/date added/store links/completion status/categories/thumbnail plus the
+optional Playnite GUID and metadata hash), games missing or hidden in
 Playnite are removed, and stale thumbnails are pruned. It reports added,
 updated, and removed games. Local covers referenced by new or changed games
 are copied; missing or unsupported thumbnails use

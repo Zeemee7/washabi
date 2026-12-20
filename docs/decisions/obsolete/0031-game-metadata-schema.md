@@ -1,3 +1,5 @@
+> **Obsolete:** Superseded by [0042 — Extended game metadata schema](../0042-extended-game-metadata-schema.md). The metadata schema now also includes critic score, date added, store links, completion status, and categories.
+
 # 0031 — Game metadata schema with release year and source libraries
 
 ## Context
@@ -33,7 +35,7 @@ Store each game as:
 - `thumbnail` (local/remote path or placeholder),
 - `playniteId` (canonical Playnite GUID or `null`),
 - `metadataHash` (see
-  [0033 — Metadata fingerprint for incremental updates](0033-metadata-fingerprint-for-incremental-updates.md)).
+  [0033 — Metadata fingerprint for incremental updates](../obsolete/0033-metadata-fingerprint-for-incremental-updates.md)).
 
 The `genre` field is removed from the export, stored schema, and frontend
 cards. The frontend displays the release year and source libraries as compact

@@ -5,7 +5,7 @@
 > [0024 — Incremental, resumable Playnite synchronization (obsolete)](0024-incremental-resumable-playnite-sync.md),
 > [0025 — Stable Playnite game identity for incremental sync](../0025-stable-playnite-game-identity.md),
 > and
-> [0031 — Game metadata schema with release year and source libraries](../0031-game-metadata-schema.md).
+> [0031 — Game metadata schema with release year and source libraries](../obsolete/0031-game-metadata-schema.md).
 > The genre mapping and full-replacement sync rules below are no longer
 > current; source libraries, release year, metadata hashing, and incremental
 > updates replaced them.

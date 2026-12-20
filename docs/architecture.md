@@ -27,7 +27,8 @@ games.
   removals and hidden games (for example against a local instance or
   `https://games.simon-erhardt.de`).
 - **Playnite** — desktop game library manager and authoritative source of game
-  metadata (title, description, release year, source libraries, cover art).
+  metadata (title, description, release year, source libraries, critic score,
+  date added, store links, completion status, categories, cover art).
   The [DuplicateHider](https://github.com/felixkmh/DuplicateHider) extension
   is a prerequisite: it groups duplicate copies across libraries and hides all
   but one copy.
@@ -104,7 +105,7 @@ Browser
   └── static site (index.html, styles.css, app.js, assets/)
         ├── fetches data/games.json (404 or empty library -> marked example games)
         ├── renders poster cards with lazy thumbnails and bottom metadata overlay
-        ├── normalized title search, live count, example/empty/error states
+        ├── normalized title search, metadata filters, sorting, live count
         └── relative image paths resolved against data/games.json URL
 ```
 
@@ -119,35 +120,44 @@ Browser
   `content-visibility: auto`. Each card is a 3:4 poster (`aspect-ratio: 3 / 4`)
   filled by the thumbnail (`loading="lazy"`, `decoding="async"`, empty `alt`
   because the title follows in the same card); the example badge, title, release
-  year, and source library chips sit on a semi-transparent overlay anchored to
-  the bottom of the thumbnail so the poster ratio stays intact. Descriptions are
-  stored in the data but not shown in the overview. Thumbnail paths are resolved
-  relative to the `games.json` URL; missing images or load errors fall back to
-  `assets/thumbnail-placeholder.svg`. The responsive grid is sized to show
-  around 30 cards at 1920x1080 (up to 10 columns in a 1740px container) and
-  around 4 cards on a smartphone (two columns). A status message reports loading
-  and fetch errors.
-- **Search:** a labeled search input filters the in-memory game list by title,
-  with rendering debounced by 100ms. Titles and search terms are lowercased and
-  reduced to Unicode letters and digits. Unquoted search terms drop English
-  articles (`a`, `an`, `the`) and coordinating conjunctions (`for`, `and`,
-  `nor`, `but`, `or`, `yet`, `so`); quoted terms keep them. A game matches when
-  its normalized title contains the normalized term. The count shows the number
-  of visible games, and an empty-state message appears when no titles match.
+  year, critic score, and source library chips sit on a semi-transparent overlay
+  anchored to the bottom of the thumbnail so the poster ratio stays intact.
+  Descriptions are stored in the data but not shown in the overview. Thumbnail
+  paths are resolved relative to the `games.json` URL; missing images or load
+  errors fall back to `assets/thumbnail-placeholder.svg`. The responsive grid is
+  sized to show around 30 cards at 1920x1080 (up to 10 columns in a 1740px
+  container) and around 4 cards on a smartphone (two columns). A status message
+  reports loading and fetch errors.
+- **Search and filtering:** a labeled search input filters the in-memory game
+  list by title, with rendering debounced by 100ms. Titles and search terms are
+  lowercased and reduced to Unicode letters and digits. Unquoted search terms
+  drop English articles (`a`, `an`, the) and coordinating conjunctions (`for`,
+  `and`, `nor`, `but`, `or`, `yet`, `so`); quoted terms keep them. A game matches
+  when its normalized title contains the normalized term. A collapsible filter
+  panel sets single-select filters for release year, source library, critic
+  score (ranges and unrated), date-added year, store link (name or hostname),
+  completion status, and category, each including an option for missing values.
+  A compact toolbar sorts by title, release year, critic score, or date added in
+  ascending or descending order, with missing values last and title as
+  tie-breaker. Filter options are rebuilt only when the library loads. The
+  count shows visible games, and an empty-state message appears when no titles
+  match.
 - **Accessibility:** semantic landmarks (`header`, `main`, `footer`), `h1`–`h3`
-  heading hierarchy, live status/count announcements, native focus support,
-  meaningful image fallbacks, and `prefers-reduced-motion` handling.
+  heading hierarchy, labeled controls, live status/count announcements, native
+  focus support, meaningful image fallbacks, and `prefers-reduced-motion`
+  handling.
 - **Design:** modern dark neon web app design language aimed at mature gamers
   with large libraries — layered near-black background with subtle neon glows
   and grid overlay, sticky translucent header with gradient divider, bold
   neon-lime primary accent (wasabi brand color) with electric-cyan and magenta
   highlights, system sans-serif typography with monospace labels, raised search
-  panel with neon focus ring, rounded poster cards with bottom metadata overlays
-  and neon hover glow, stylized wasabi root SVG logo, compact source chips, and
-  neutral professional copy.
-- **Example games:** Doom, Dune 2, and Goblins 3 with example release years and
-  source libraries, marked with an "Example" badge and replaced as soon as real
-  games are synchronized.
+  panel and collapsible filter toolbar with neon focus rings, rounded poster
+  cards with bottom metadata overlays and neon hover glow, stylized wasabi root
+  SVG logo, compact source chips, and neutral professional copy.
+- **Example games:** Doom, Dune 2, and Goblins 3 with example release years,
+  critic scores, date-added values, store links, completion statuses,
+  categories, and source libraries, marked with an "Example" badge and replaced
+  as soon as real games are synchronized.
 
 ### Playnite synchronization
 
@@ -170,10 +180,12 @@ Browser
   without a visible member and hidden games outside groups are excluded, so
   hidden or removed games are deleted from Washabi during reconciliation.
 - **Fast incremental detection:** `LibraryExporter.PrepareGames()` builds the
-  canonical visible games and computes a versioned `metadataHash` over
+  canonical visible games and computes a versioned `metadataHash` (`v2`) over
   title, plain-text description, release year, sorted unique source libraries,
-  and a thumbnail fingerprint (file length + mtime for local covers, URL for
-  remote covers, `missing` otherwise). The plugin fetches existing identities
+  a thumbnail fingerprint (file length + mtime for local covers, URL for remote
+  covers, `missing` otherwise), critic score, canonical UTC date added,
+  normalized store links, completion status, and sorted unique categories. The
+  plugin fetches existing identities
   (`id`, `title`, `playniteId`, `metadataHash`, `missingMetadata`) via `GET
   <serverUrl>/api/sync/library`, matches by Playnite GUID (title fallback for
   legacy entries), and uploads only games that are missing from Washabi, have
@@ -181,8 +193,9 @@ Browser
   Playnite ID migrated.
 - **Automatic flow:** `OnLibraryUpdated` runs the sync in the background.
   Games to transfer are batched (25 per zip) as `playnite-export.json` with
-  `Id`, `Name`, `Description`, `ReleaseDate`, `SourceLibraries`, `Thumbnail`,
-  and `MetadataHash`, plus `thumbnails/<PlayniteId>.<ext>` copied from
+  `Id`, `Name`, `Description`, `ReleaseDate`, `SourceLibraries`, `CriticScore`,
+  `Added`, `StoreLinks`, `CompletionStatus`, `Categories`, `Thumbnail`, and
+  `MetadataHash`, plus `thumbnails/<PlayniteId>.<ext>` copied from
   Playnite's cover files (remote `http(s)` / `data:image/` URLs pass through).
   Each batch is posted with `Content-Type: application/zip` to `POST
   <serverUrl>/api/sync/games` and persisted before the next begins. After all
@@ -240,12 +253,16 @@ Browser
   `Description` stripped to plain text; release year from `ReleaseDate`/
   `ReleaseYear`; `sourceLibraries` from `SourceLibraries`/`Sources`/`Source`
   (strings, lists, or objects with `Name`), deduplicated case-insensitively
-  and sorted; thumbnail from `Thumbnail` (or `CoverImage`) — local files
-  relative to the export are copied to `thumbnails/<id>.<ext>`, remote URLs are
-  kept, missing/unsupported values become
-  `../assets/thumbnail-placeholder.svg`; `metadataHash` is the versioned
-  SHA-256 fingerprint, accepted from plugin exports when valid or computed by
-  the server. Games are sorted case-insensitively by title.
+  and sorted; `criticScore` from `CriticScore` (0–100 or null); `added` from
+  `Added`/`DateAdded` normalized to UTC ISO seconds; `storeLinks` from
+  `StoreLinks`/`Links` (`{name, url}`, normalized and sorted); 
+  `completionStatus` from `CompletionStatus` (string or object with `Name`);
+  `categories` from `Categories` (normalized like source libraries); thumbnail
+  from `Thumbnail` (or `CoverImage`) — local files relative to the export are
+  copied to `thumbnails/<id>.<ext>`, remote URLs are kept, missing/unsupported
+  values become `../assets/thumbnail-placeholder.svg`; `metadataHash` is the
+  versioned `v2` SHA-256 fingerprint, accepted from plugin exports when valid
+  or computed by the server. Games are sorted case-insensitively by title.
 - **Safety:** each batch is validated before writing. Malformed input or a
   game without a title causes a 400 response (or non-zero CLI exit) and leaves
   the existing library and thumbnails untouched. New thumbnail files are
@@ -261,12 +278,14 @@ Browser
   array plus `data/thumbnails/` images (only `data/.gitkeep` is tracked). In
   Docker these live under `/app/data`, declared as a volume so the external
   deployment can persist them. Fields per game: `id`, `title`, `description`,
-  `year`, `sourceLibraries`, `thumbnail`, `playniteId`, `metadataHash`.
+  `year`, `sourceLibraries`, `criticScore`, `added`, `storeLinks`,
+  `completionStatus`, `categories`, `thumbnail`, `playniteId`, `metadataHash`.
   `thumbnail` is a path relative to `games.json`
   (`thumbnails/<id>.<ext>` or `../assets/thumbnail-placeholder.svg`) or an
-  absolute `http(s)`/`data:image/` URL. Description may be empty, year and
-  playniteId may be null, sourceLibraries is a list (possibly empty), and
-  thumbnail always has a usable fallback.
+  absolute `http(s)`/`data:image/` URL. Description may be empty; year, critic
+  score, added date, completion status, and playniteId may be null;
+  sourceLibraries, storeLinks (`{name, url}`), and categories are lists
+  (possibly empty); thumbnail always has a usable fallback.
 - **Repository contents:** no game list or metadata; empty libraries render
   the example games defined in the frontend.
 - **Source of truth:** the user's Playnite library, applied automatically over
@@ -336,25 +355,26 @@ Browser
 
 - `tests/test_app.py` verifies page/static assets without authentication, the
   example-game frontend setup with source libraries, normalized title search
-  with stop words and quoted phrases, that library data is
-  git-ignored/untracked, and (when a generated library is present) the library
-  schema and served local thumbnails.
+  with stop words and quoted phrases, overview filters/sorting controls and
+  metadata fields, that library data is git-ignored/untracked, and (when a
+  generated library is present) the library schema and served local thumbnails.
 - `tests/test_server.py` starts `scripts/server.py` against a temporary data
   directory and verifies static serving/path restrictions, `/api/health`,
   auth/disabled states, library identity listing with metadata hashes and
   `missingMetadata`, incremental JSON/multipart/zip additions and updates,
-  plugin-supplied hash change detection, resumable batches, hidden-game
-  handling, reconciliation and stale thumbnail cleanup, atomic rejection of
-  invalid input, and archive traversal rejection.
+  extended metadata storage, plugin-supplied hash change detection, resumable
+  batches, hidden-game handling, reconciliation and stale thumbnail cleanup,
+  atomic rejection of invalid input, and archive traversal rejection.
 - `tests/test_sync_playnite.py` verifies sync behavior: adding missing,
-  updating changed/incomplete games, release year and source library mapping,
-  hidden game exclusion/removal, GUID identity across renames, reconciliation,
-  idempotent/resumable `add_games`, thumbnail copy/update/pruning, remote
-  thumbnails and placeholder fallback, duplicate slugs, atomic failure on
-  invalid input, and CLI reports.
+  updating changed/incomplete games, release year/source library/extended
+  metadata mapping (critic score, added, store links, completion status,
+  categories), hidden game exclusion/removal, GUID identity across renames,
+  reconciliation, idempotent/resumable `add_games`, thumbnail
+  copy/update/pruning, remote thumbnails and placeholder fallback, duplicate
+  slugs, atomic failure on invalid input, and CLI reports.
 - `tests/test_plugin.py` verifies the manifest, logo, settings UI, SDK
   references, `OnLibraryUpdated`, DuplicateHider integration, metadata hash
-  computation, source libraries/export fields, zip batches, reconcile,
+  computation (`v2`), extended export fields, zip batches, reconcile,
   Dockerfile volume, and publish/release workflows.
 - `tests/test_release.py` verifies release version validation, manifest
   stamping, and `scripts/release.sh`.
@@ -395,9 +415,9 @@ Browser
 - [0028 — Configure the Playnite plugin in Playnite's settings UI](decisions/0028-playnite-plugin-settings-in-playnite-ui.md)
 - [0029 — Playnite plugin branding and shared project logo](decisions/0029-playnite-plugin-branding-and-logo.md)
 - [0030 — Release version in the Playnite DLL file version](decisions/0030-playnite-dll-file-version.md)
-- [0031 — Game metadata schema with release year and source libraries](decisions/0031-game-metadata-schema.md)
+- [0031 — Game metadata schema with release year and source libraries (obsolete)](decisions/obsolete/0031-game-metadata-schema.md)
 - [0032 — Use DuplicateHider results for duplicates and hidden games](decisions/0032-duplicatehider-source-merging.md)
-- [0033 — Metadata fingerprint for incremental updates](decisions/0033-metadata-fingerprint-for-incremental-updates.md)
+- [0033 — Metadata fingerprint for incremental updates (obsolete)](decisions/obsolete/0033-metadata-fingerprint-for-incremental-updates.md)
 - [0034 — Local Playnite plugin install script](decisions/0034-local-playnite-plugin-install-script.md)
 - [0035 — Playnite-native logging and notifications](decisions/0035-playnite-native-logging-and-notifications.md)
 - [0036 — Playnite status bar progress via the main view model](decisions/0036-playnite-status-bar-progress.md)
@@ -406,3 +426,6 @@ Browser
 - [0039 — Overview cards omit game descriptions](decisions/0039-overview-cards-omit-descriptions.md)
 - [0040 — Playnite-ratio thumbnail cards with metadata overlay](decisions/0040-playnite-ratio-thumbnail-cards-with-metadata-overlay.md)
 - [0041 — Responsive overview grid density](decisions/0041-responsive-overview-grid-density.md)
+- [0042 — Extended game metadata schema](decisions/0042-extended-game-metadata-schema.md)
+- [0043 — Overview filters and sorting](decisions/0043-overview-filters-and-sorting.md)
+- [0044 — Metadata hash v2 for extended metadata](decisions/0044-metadata-hash-v2.md)

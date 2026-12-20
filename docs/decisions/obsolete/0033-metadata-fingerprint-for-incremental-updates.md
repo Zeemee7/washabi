@@ -1,3 +1,5 @@
+> **Obsolete:** Superseded by [0044 — Metadata hash v2 for extended metadata](../0044-metadata-hash-v2.md). The versioned fingerprint now includes the extended game metadata as `washabi-metadata-v2`.
+
 # 0033 — Metadata fingerprint for incremental updates
 
 ## Context

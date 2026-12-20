@@ -100,6 +100,11 @@ class SyncPlayniteTestCase(unittest.TestCase):
                 "description": "The classic shooter & more",
                 "year": 1993,
                 "sourceLibraries": ["GOG", "Steam"],
+                "criticScore": None,
+                "added": None,
+                "storeLinks": [],
+                "completionStatus": None,
+                "categories": [],
                 "thumbnail": "../assets/thumbnail-placeholder.svg",
                 "playniteId": None,
             },
@@ -112,6 +117,11 @@ class SyncPlayniteTestCase(unittest.TestCase):
                 "description": "",
                 "year": 1998,
                 "sourceLibraries": ["Steam"],
+                "criticScore": None,
+                "added": None,
+                "storeLinks": [],
+                "completionStatus": None,
+                "categories": [],
                 "thumbnail": "../assets/thumbnail-placeholder.svg",
                 "playniteId": None,
             },
@@ -124,6 +134,11 @@ class SyncPlayniteTestCase(unittest.TestCase):
                 "description": "Catch 'em all",
                 "year": 1996,
                 "sourceLibraries": ["GOG"],
+                "criticScore": None,
+                "added": None,
+                "storeLinks": [],
+                "completionStatus": None,
+                "categories": [],
                 "thumbnail": "../assets/thumbnail-placeholder.svg",
                 "playniteId": None,
             },
@@ -300,6 +315,11 @@ class SyncPlayniteTestCase(unittest.TestCase):
                 "description": "Spice",
                 "year": 1992,
                 "sourceLibraries": ["GOG"],
+                "criticScore": None,
+                "added": None,
+                "storeLinks": [],
+                "completionStatus": None,
+                "categories": [],
                 "thumbnail": "../assets/thumbnail-placeholder.svg",
                 "playniteId": None,
             },
@@ -644,6 +664,132 @@ class SyncPlayniteTestCase(unittest.TestCase):
             games["Dune 2"]["thumbnail"], "../assets/thumbnail-placeholder.svg"
         )
         self.assertFalse((self.output.parent / "thumbnails" / "doom.jpg").exists())
+
+    def test_maps_critic_score_added_links_status_and_categories(self):
+        source = self.write_source(
+            {
+                "games": [
+                    {
+                        "Id": "guid-doom",
+                        "Name": "Doom",
+                        "Description": "Rip and tear.",
+                        "ReleaseDate": "1993-12-10",
+                        "SourceLibraries": ["Steam", "GOG"],
+                        "CriticScore": 86,
+                        "Added": "2026-12-18T23:00:55+02:00",
+                        "StoreLinks": [
+                            {
+                                "Url": "https://store.steampowered.com/app/2280/",
+                                "Name": "Steam",
+                            },
+                            {
+                                "url": "https://www.gog.com/en/game/doom",
+                                "name": "GOG",
+                            },
+                            {
+                                "url": "https://store.steampowered.com/app/2280/",
+                                "name": "Steam",
+                            },
+                        ],
+                        "CompletionStatus": {"Name": "Completed"},
+                        "Categories": ["Shooter", "Action", "shooter"],
+                    }
+                ]
+            }
+        )
+
+        sync_playnite.sync(source, self.output)
+
+        game = self.read_output()["games"][0]
+        self.assertEqual(game["criticScore"], 86)
+        self.assertEqual(game["added"], "2026-12-18T21:00:55Z")
+        self.assertEqual(
+            game["storeLinks"],
+            [
+                {
+                    "name": "GOG",
+                    "url": "https://www.gog.com/en/game/doom",
+                },
+                {
+                    "name": "Steam",
+                    "url": "https://store.steampowered.com/app/2280/",
+                },
+            ],
+        )
+        self.assertEqual(game["completionStatus"], "Completed")
+        self.assertEqual(game["categories"], ["Action", "Shooter"])
+
+        updated = self.write_source(
+            {
+                "games": [
+                    {
+                        "Id": "guid-doom",
+                        "Name": "Doom",
+                        "Description": "Rip and tear.",
+                        "ReleaseDate": "1993-12-10",
+                        "SourceLibraries": ["Steam", "GOG"],
+                        "CriticScore": 86,
+                        "Added": "2026-12-18T23:00:55+02:00",
+                        "StoreLinks": [
+                            {
+                                "Url": "https://store.steampowered.com/app/2280/",
+                                "Name": "Steam",
+                            },
+                            {
+                                "url": "https://www.gog.com/en/game/doom",
+                                "name": "GOG",
+                            },
+                        ],
+                        "CompletionStatus": "Completed",
+                        "Categories": ["Action", "Shooter"],
+                    }
+                ]
+            },
+            "unchanged.json",
+        )
+        result = sync_playnite.sync(updated, self.output)
+        self.assertEqual(result["updated"], [])
+        self.assertEqual(result["skipped"], ["Doom"])
+
+    def test_legacy_game_without_extended_metadata_is_updated(self):
+        self.write_output(
+            {
+                "games": [
+                    {
+                        "id": "doom",
+                        "title": "Doom",
+                        "description": "Rip and tear.",
+                        "year": 1993,
+                        "sourceLibraries": ["Steam"],
+                        "thumbnail": "../assets/thumbnail-placeholder.svg",
+                        "playniteId": "guid-doom",
+                        "metadataHash": "a" * 64,
+                    }
+                ]
+            }
+        )
+        source = self.write_source(
+            {
+                "games": [
+                    {
+                        "Id": "guid-doom",
+                        "Name": "Doom",
+                        "Description": "Rip and tear.",
+                        "ReleaseYear": 1993,
+                        "SourceLibraries": ["Steam"],
+                        "CriticScore": 86,
+                        "Categories": ["Shooter"],
+                    }
+                ]
+            }
+        )
+
+        result = sync_playnite.sync(source, self.output)
+
+        self.assertEqual(result["updated"], ["Doom"])
+        game = self.read_output()["games"][0]
+        self.assertEqual(game["criticScore"], 86)
+        self.assertEqual(game["categories"], ["Shooter"])
 
     def test_cli_syncs_and_reports_changes(self):
         source = self.write_source(

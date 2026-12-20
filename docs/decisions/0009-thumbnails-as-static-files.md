@@ -37,7 +37,7 @@ library replacement. Missing, invalid, or unsupported thumbnails fall back to
 against the `data/games.json` URL, renders them as lazy-loaded 3:4 card
 posters, and swaps to the placeholder on load errors. Release year and
 source libraries are separate required metadata, see
-[0031](0031-game-metadata-schema.md).
+[0031](obsolete/0031-game-metadata-schema.md).
 
 > **Update:** Generated thumbnail files under `data/thumbnails/` are no longer
 > part of the repository; see

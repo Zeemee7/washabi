@@ -312,6 +312,46 @@ class WashabiServerTestCase(unittest.TestCase):
         library = json.loads(self.request("/data/games.json")[1])["games"]
         self.assertEqual([game["title"] for game in library], ["Dune 2"])
 
+    def test_extended_metadata_is_stored_and_served(self):
+        status, body = self.add_json(
+            {
+                "games": [
+                    {
+                        "Id": "guid-doom",
+                        "Name": "Doom",
+                        "Description": "Rip and tear.",
+                        "ReleaseDate": "1993-12-10",
+                        "SourceLibraries": ["Steam"],
+                        "CriticScore": 86,
+                        "Added": "2026-12-18T23:00:55Z",
+                        "StoreLinks": [
+                            {
+                                "Name": "Steam",
+                                "Url": "https://store.steampowered.com/app/2280/",
+                            }
+                        ],
+                        "CompletionStatus": "Completed",
+                        "Categories": ["Action", "Shooter"],
+                    }
+                ]
+            }
+        )
+        self.assertEqual(status, 200, body)
+        game = json.loads(self.request("/data/games.json")[1])["games"][0]
+        self.assertEqual(game["criticScore"], 86)
+        self.assertEqual(game["added"], "2026-12-18T23:00:55Z")
+        self.assertEqual(
+            game["storeLinks"],
+            [
+                {
+                    "name": "Steam",
+                    "url": "https://store.steampowered.com/app/2280/",
+                }
+            ],
+        )
+        self.assertEqual(game["completionStatus"], "Completed")
+        self.assertEqual(game["categories"], ["Action", "Shooter"])
+
     def test_legacy_game_with_missing_metadata_is_reported_and_updated(self):
         library_path = self.data_dir / "games.json"
         library_path.parent.mkdir(parents=True, exist_ok=True)

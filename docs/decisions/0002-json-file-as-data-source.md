@@ -42,4 +42,4 @@ file can be replaced by an API without changing the page structure.
 > **Update:** The stored metadata schema is now title, description, thumbnail,
 > release year, source libraries, plus sync bookkeeping (`playniteId`,
 > `metadataHash`); the unrequired `genre` field was removed. See
-> [0031 — Game metadata schema](0031-game-metadata-schema.md).
+> [0031 — Game metadata schema](obsolete/0031-game-metadata-schema.md).

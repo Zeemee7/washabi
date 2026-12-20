@@ -103,6 +103,36 @@ class LibraryTestCase(unittest.TestCase):
         self.assertIn('badge.textContent = "Example"', script)
         self.assertIn("sourceLibraries", script)
 
+    def test_overview_supports_metadata_filters_and_sorting(self):
+        html = (ROOT / "index.html").read_text(encoding="utf-8")
+        script = (ROOT / "app.js").read_text(encoding="utf-8")
+        for element_id in (
+            "filter-year",
+            "filter-source",
+            "filter-critic",
+            "filter-added",
+            "filter-store",
+            "filter-status",
+            "filter-category",
+            "game-sort",
+            "sort-direction",
+            "clear-filters",
+        ):
+            self.assertIn(f'id="{element_id}"', html)
+        for value in ("title", "year", "criticScore", "added"):
+            self.assertIn(f'<option value="{value}"', html)
+        for token in (
+            "passesFilters",
+            "compareGames",
+            "criticScore",
+            "completionStatus",
+            "storeLinks",
+            "categories",
+            "matchesCriticScore",
+        ):
+            self.assertIn(token, script)
+        self.assertIn("game-score", script)
+
     def test_overview_cards_omit_descriptions(self):
         script = (ROOT / "app.js").read_text(encoding="utf-8")
         styles = (ROOT / "styles.css").read_text(encoding="utf-8")

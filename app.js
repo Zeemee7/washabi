@@ -4,6 +4,20 @@ const count = document.getElementById("game-count");
 const search = document.getElementById("game-search");
 const sentinel = document.getElementById("scroll-sentinel");
 const exampleNotice = document.getElementById("example-notice");
+const sortSelect = document.getElementById("game-sort");
+const sortDirectionButton = document.getElementById("sort-direction");
+const activeFilterCount = document.getElementById("active-filter-count");
+const clearFiltersButton = document.getElementById("clear-filters");
+
+const filterSelects = {
+  year: document.getElementById("filter-year"),
+  source: document.getElementById("filter-source"),
+  critic: document.getElementById("filter-critic"),
+  added: document.getElementById("filter-added"),
+  store: document.getElementById("filter-store"),
+  status: document.getElementById("filter-status"),
+  category: document.getElementById("filter-category"),
+};
 
 const PLACEHOLDER_THUMBNAIL = "../assets/thumbnail-placeholder.svg";
 const GAMES_URL = "data/games.json";
@@ -14,21 +28,42 @@ const EXAMPLE_GAMES = [
   {
     title: "Doom",
     year: 1993,
+    criticScore: 86,
+    added: "2023-01-15T10:00:00Z",
     sourceLibraries: ["Steam", "GOG"],
+    storeLinks: [
+      { name: "Steam", url: "https://store.steampowered.com/app/2280/" },
+    ],
+    completionStatus: "Played",
+    categories: ["Action", "Shooter"],
     description:
       "The classic fast-paced demon-slaying shooter that defined the genre.",
   },
   {
     title: "Dune 2",
     year: 1992,
+    criticScore: 91,
+    added: "2023-02-20T14:30:00Z",
     sourceLibraries: ["GOG"],
+    storeLinks: [
+      { name: "GOG", url: "https://www.gog.com/en/game/dune_2" },
+    ],
+    completionStatus: "Completed",
+    categories: ["Strategy"],
     description:
       "The seminal real-time strategy game of desert warfare and spice harvesting.",
   },
   {
     title: "Goblins 3",
     year: 1993,
+    criticScore: 82,
+    added: "2023-03-10T09:15:00Z",
     sourceLibraries: ["Steam"],
+    storeLinks: [
+      { name: "Steam", url: "https://store.steampowered.com/app/1272000/" },
+    ],
+    completionStatus: "On hold",
+    categories: ["Adventure", "Puzzle"],
     description:
       "A humorous puzzle adventure following the goblin Blount on his quest.",
   },
@@ -41,6 +76,13 @@ let renderedCount = 0;
 let observer = null;
 let searchTimer = null;
 let libraryUrl = new URL(GAMES_URL, document.baseURI).href;
+let sortBy = "title";
+let sortDirection = "asc";
+
+const collator = new Intl.Collator(undefined, {
+  sensitivity: "base",
+  numeric: true,
+});
 
 const STOP_WORDS = new Set([
   "a",
@@ -76,6 +118,85 @@ function matchesQuery(title, searchTerm) {
     return true;
   }
   return normalizeSearchText(title).includes(searchTerm);
+}
+
+function stringList(value) {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  const seen = new Set();
+  const result = [];
+  for (const item of value) {
+    if (typeof item !== "string") {
+      continue;
+    }
+    const trimmed = item.trim();
+    const key = trimmed.toLowerCase();
+    if (trimmed && !seen.has(key)) {
+      seen.add(key);
+      result.push(trimmed);
+    }
+  }
+  return result;
+}
+
+function storeLinks(game) {
+  if (!Array.isArray(game.storeLinks)) {
+    return [];
+  }
+  const links = [];
+  for (const link of game.storeLinks) {
+    if (!link || typeof link !== "object" || typeof link.url !== "string") {
+      continue;
+    }
+    const url = link.url.trim();
+    if (!url) {
+      continue;
+    }
+    const name = typeof link.name === "string" ? link.name.trim() : "";
+    links.push({ name, url });
+  }
+  return links;
+}
+
+function storeLinkLabel(link) {
+  if (link.name) {
+    return link.name;
+  }
+  try {
+    return new URL(link.url).hostname.replace(/^www\./, "") || link.url;
+  } catch {
+    return link.url;
+  }
+}
+
+function storeLinkLabels(game) {
+  const seen = new Set();
+  const labels = [];
+  for (const link of storeLinks(game)) {
+    const label = storeLinkLabel(link);
+    const key = label.toLowerCase();
+    if (label && !seen.has(key)) {
+      seen.add(key);
+      labels.push(label);
+    }
+  }
+  return labels;
+}
+
+function criticScore(game) {
+  return typeof game.criticScore === "number" &&
+    Number.isFinite(game.criticScore)
+    ? game.criticScore
+    : null;
+}
+
+function addedYear(game) {
+  if (typeof game.added !== "string") {
+    return "";
+  }
+  const match = game.added.match(/^(\d{4})/);
+  return match ? match[1] : "";
 }
 
 function resolveThumbnail(path) {
@@ -121,18 +242,30 @@ function createGameCard(game) {
   title.textContent = game.title;
   overlay.append(title);
 
-  if (game.year !== undefined && game.year !== null && game.year !== "") {
+  const hasYear =
+    game.year !== undefined && game.year !== null && game.year !== "";
+  const score = criticScore(game);
+  if (hasYear || score !== null) {
     const meta = document.createElement("p");
     meta.className = "game-meta";
-    meta.textContent = String(game.year);
+    if (hasYear) {
+      const year = document.createElement("span");
+      year.className = "game-year";
+      year.textContent = String(game.year);
+      meta.append(year);
+    }
+    if (score !== null) {
+      const critic = document.createElement("span");
+      critic.className = "game-score";
+      critic.textContent = `★ ${score}`;
+      critic.setAttribute("aria-label", `Critic score ${score}`);
+      critic.title = "Critic score";
+      meta.append(critic);
+    }
     overlay.append(meta);
   }
 
-  const sourceLibraries = Array.isArray(game.sourceLibraries)
-    ? game.sourceLibraries.filter(
-        (value) => typeof value === "string" && value.trim()
-      )
-    : [];
+  const sourceLibraries = stringList(game.sourceLibraries);
   if (sourceLibraries.length > 0) {
     const sources = document.createElement("ul");
     sources.className = "game-sources";
@@ -218,10 +351,289 @@ function startObserving() {
   observer.observe(sentinel);
 }
 
+function populateFilter(select, options, anyLabel) {
+  const previous = select.value;
+  select.replaceChildren();
+
+  const anyOption = document.createElement("option");
+  anyOption.value = "";
+  anyOption.textContent = anyLabel;
+  select.append(anyOption);
+
+  for (const option of options) {
+    const element = document.createElement("option");
+    element.value = option.value;
+    element.textContent = option.label;
+    select.append(element);
+  }
+
+  if (options.some((option) => option.value === previous)) {
+    select.value = previous;
+  }
+}
+
+function uniqueValues(values) {
+  const seen = new Set();
+  const result = [];
+  for (const value of values) {
+    if (value && !seen.has(value.toLowerCase())) {
+      seen.add(value.toLowerCase());
+      result.push(value);
+    }
+  }
+  return result;
+}
+
+function populateFilterOptions() {
+  const years = uniqueValues(
+    games
+      .map((game) =>
+        typeof game.year === "number" && Number.isInteger(game.year)
+          ? String(game.year)
+          : ""
+      )
+      .filter(Boolean)
+  ).sort((left, right) => Number(right) - Number(left));
+
+  populateFilter(
+    filterSelects.year,
+    [
+      ...years.map((year) => ({ value: year, label: year })),
+      { value: "__none__", label: "Unknown year" },
+    ],
+    "Any release year"
+  );
+
+  const sources = uniqueValues(
+    games.flatMap((game) => stringList(game.sourceLibraries))
+  ).sort((left, right) => collator.compare(left, right));
+  populateFilter(
+    filterSelects.source,
+    [
+      ...sources.map((source) => ({ value: source, label: source })),
+      { value: "__none__", label: "No source library" },
+    ],
+    "Any source library"
+  );
+
+  const addedYears = uniqueValues(
+    games.map((game) => addedYear(game)).filter(Boolean)
+  ).sort((left, right) => Number(right) - Number(left));
+  populateFilter(
+    filterSelects.added,
+    [
+      ...addedYears.map((year) => ({ value: year, label: year })),
+      { value: "__none__", label: "Unknown date" },
+    ],
+    "Any date added"
+  );
+
+  const storeLinksValues = uniqueValues(
+    games.flatMap((game) => storeLinkLabels(game))
+  ).sort((left, right) => collator.compare(left, right));
+  populateFilter(
+    filterSelects.store,
+    [
+      ...storeLinksValues.map((store) => ({ value: store, label: store })),
+      { value: "__none__", label: "No store link" },
+    ],
+    "Any store link"
+  );
+
+  const statuses = uniqueValues(
+    games
+      .map((game) =>
+        typeof game.completionStatus === "string"
+          ? game.completionStatus.trim()
+          : ""
+      )
+      .filter(Boolean)
+  ).sort((left, right) => collator.compare(left, right));
+  populateFilter(
+    filterSelects.status,
+    [
+      ...statuses.map((status) => ({ value: status, label: status })),
+      { value: "__none__", label: "No status" },
+    ],
+    "Any completion status"
+  );
+
+  const categories = uniqueValues(
+    games.flatMap((game) => stringList(game.categories))
+  ).sort((left, right) => collator.compare(left, right));
+  populateFilter(
+    filterSelects.category,
+    [
+      ...categories.map((category) => ({
+        value: category,
+        label: category,
+      })),
+      { value: "__none__", label: "No category" },
+    ],
+    "Any category"
+  );
+}
+
+function matchesOption(values, selected) {
+  if (!selected) {
+    return true;
+  }
+  if (selected === "__none__") {
+    return values.length === 0;
+  }
+  return values.some((value) => value === selected);
+}
+
+function matchesCriticScore(score, selected) {
+  if (!selected) {
+    return true;
+  }
+  if (selected === "__none__") {
+    return score === null;
+  }
+  if (score === null) {
+    return false;
+  }
+  if (selected === "under60") {
+    return score < 60;
+  }
+  return score >= Number(selected);
+}
+
+function passesFilters(game) {
+  if (!matchesCriticScore(criticScore(game), filterSelects.critic.value)) {
+    return false;
+  }
+
+  const yearValues =
+    typeof game.year === "number" && Number.isInteger(game.year)
+      ? [String(game.year)]
+      : [];
+  if (!matchesOption(yearValues, filterSelects.year.value)) {
+    return false;
+  }
+
+  if (
+    !matchesOption(
+      stringList(game.sourceLibraries),
+      filterSelects.source.value
+    )
+  ) {
+    return false;
+  }
+
+  const added = addedYear(game);
+  if (
+    !matchesOption(added ? [added] : [], filterSelects.added.value)
+  ) {
+    return false;
+  }
+
+  if (
+    !matchesOption(storeLinkLabels(game), filterSelects.store.value)
+  ) {
+    return false;
+  }
+
+  const status =
+    typeof game.completionStatus === "string"
+      ? game.completionStatus.trim()
+      : "";
+  if (
+    !matchesOption(status ? [status] : [], filterSelects.status.value)
+  ) {
+    return false;
+  }
+
+  return matchesOption(
+    stringList(game.categories),
+    filterSelects.category.value
+  );
+}
+
+function countActiveFilters() {
+  return Object.values(filterSelects).filter((select) => select.value !== "")
+    .length;
+}
+
+function updateFilterIndicators() {
+  const activeCount = countActiveFilters();
+  activeFilterCount.hidden = activeCount === 0;
+  activeFilterCount.textContent = String(activeCount);
+  clearFiltersButton.disabled = activeCount === 0;
+}
+
+function compareTitles(left, right) {
+  return collator.compare(left.title || "", right.title || "");
+}
+
+function sortValue(game, field) {
+  if (field === "title") {
+    return game.title || "";
+  }
+  if (field === "year") {
+    return typeof game.year === "number" && Number.isInteger(game.year)
+      ? game.year
+      : null;
+  }
+  if (field === "criticScore") {
+    return criticScore(game);
+  }
+  if (field === "added") {
+    return typeof game.added === "string" && game.added
+      ? game.added
+      : null;
+  }
+  return null;
+}
+
+function compareGames(left, right) {
+  if (sortBy === "title") {
+    const comparison = compareTitles(left, right);
+    return sortDirection === "desc" ? -comparison : comparison;
+  }
+
+  const leftValue = sortValue(left, sortBy);
+  const rightValue = sortValue(right, sortBy);
+  const leftMissing = leftValue === null;
+  const rightMissing = rightValue === null;
+
+  if (leftMissing && rightMissing) {
+    return compareTitles(left, right);
+  }
+  if (leftMissing) {
+    return 1;
+  }
+  if (rightMissing) {
+    return -1;
+  }
+
+  let comparison;
+  if (sortBy === "added") {
+    comparison =
+      leftValue < rightValue ? -1 : leftValue > rightValue ? 1 : 0;
+  } else if (leftValue === rightValue) {
+    comparison = 0;
+  } else {
+    comparison = leftValue < rightValue ? -1 : 1;
+  }
+
+  if (comparison === 0) {
+    return compareTitles(left, right);
+  }
+  return sortDirection === "desc" ? -comparison : comparison;
+}
+
 function render() {
   const searchTerm = parseSearchQuery(search.value);
-  const isFiltered = searchTerm !== "";
-  visibleGames = games.filter((game) => matchesQuery(game.title, searchTerm));
+  const activeFilters = countActiveFilters();
+  const isFiltered = searchTerm !== "" || activeFilters > 0;
+  visibleGames = games
+    .filter(
+      (game) =>
+        matchesQuery(game.title, searchTerm) && passesFilters(game)
+    )
+    .sort(compareGames);
   renderedCount = 0;
   stopObserving();
   list.replaceChildren();
@@ -236,7 +648,7 @@ function render() {
 
   if (visibleGames.length === 0) {
     status.textContent = isFiltered
-      ? "No games match your search."
+      ? "No games match your search or filters."
       : "Your library is empty.";
     return;
   }
@@ -258,6 +670,8 @@ function setLibrary(loadedGames) {
     games = loadedGames;
   }
 
+  populateFilterOptions();
+  updateFilterIndicators();
   render();
   list.setAttribute("aria-busy", "false");
 }
@@ -280,7 +694,8 @@ async function loadLibrary() {
     setLibrary(data.games);
   } catch (error) {
     list.setAttribute("aria-busy", "false");
-    status.textContent = "Could not load the game library. Check your connection and reload.";
+    status.textContent =
+      "Could not load the game library. Check your connection and reload.";
     status.classList.add("error");
     console.error("Failed to load game library:", error);
   }
@@ -289,6 +704,38 @@ async function loadLibrary() {
 search.addEventListener("input", () => {
   window.clearTimeout(searchTimer);
   searchTimer = window.setTimeout(render, SEARCH_DEBOUNCE_MS);
+});
+
+for (const select of Object.values(filterSelects)) {
+  select.addEventListener("change", () => {
+    updateFilterIndicators();
+    render();
+  });
+}
+
+sortSelect.addEventListener("change", () => {
+  sortBy = sortSelect.value;
+  render();
+});
+
+sortDirectionButton.addEventListener("click", () => {
+  sortDirection = sortDirection === "asc" ? "desc" : "asc";
+  const ascending = sortDirection === "asc";
+  sortDirectionButton.textContent = ascending ? "↑" : "↓";
+  sortDirectionButton.setAttribute(
+    "aria-label",
+    ascending ? "Sort descending" : "Sort ascending"
+  );
+  sortDirectionButton.title = ascending ? "Sort descending" : "Sort ascending";
+  render();
+});
+
+clearFiltersButton.addEventListener("click", () => {
+  for (const select of Object.values(filterSelects)) {
+    select.value = "";
+  }
+  updateFilterIndicators();
+  render();
 });
 
 loadLibrary();

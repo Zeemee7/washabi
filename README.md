@@ -6,11 +6,15 @@ designed for mature gamers with a serious interest in gaming and a large
 library: a modern dark interface with bold neon highlights puts cover art and
 titles first (metadata sits in a bottom overlay on Playnite-proportioned poster
 cards), and
-title search filters up to thousands of games as you type, ignoring case,
-punctuation, and common filler words (or preserving them when quoted).
+title search, metadata filters, and sorting handle up to thousands of games as
+you type, ignoring case, punctuation, and common filler words in titles (or
+preserving them when quoted).
 
-Each game has a title, description, thumbnail, release year, and one or more
-source libraries (for example Steam, GOG, or Epic). No game list or metadata is
+Each game has a title, description, thumbnail, release year, source libraries
+(for example Steam, GOG, or Epic), critic score, date added, store links,
+completion status, and categories. The overview filters by every metadata field
+except title, description, and thumbnail, and can sort by title, release year,
+critic score, or date added. No game list or metadata is
 stored in the repository; until the library is synchronized, the page shows
 three marked example games (Doom, Dune 2, Goblins 3). The library is
 synchronized automatically from the user's
@@ -68,9 +72,9 @@ the HTTP sync endpoint is protected by a shared token.
   - [Configure the Playnite plugin in Playnite's settings UI](docs/decisions/0028-playnite-plugin-settings-in-playnite-ui.md)
   - [Playnite plugin branding and shared project logo](docs/decisions/0029-playnite-plugin-branding-and-logo.md)
   - [Release version in the Playnite DLL file version](docs/decisions/0030-playnite-dll-file-version.md)
-  - [Game metadata schema with release year and source libraries](docs/decisions/0031-game-metadata-schema.md)
+  - [Game metadata schema with release year and source libraries (obsolete)](docs/decisions/obsolete/0031-game-metadata-schema.md)
   - [Use DuplicateHider results for duplicates and hidden games](docs/decisions/0032-duplicatehider-source-merging.md)
-  - [Metadata fingerprint for incremental updates](docs/decisions/0033-metadata-fingerprint-for-incremental-updates.md)
+  - [Metadata fingerprint for incremental updates (obsolete)](docs/decisions/obsolete/0033-metadata-fingerprint-for-incremental-updates.md)
   - [Local Playnite plugin install script](docs/decisions/0034-local-playnite-plugin-install-script.md)
   - [Playnite-native logging and notifications](docs/decisions/0035-playnite-native-logging-and-notifications.md)
   - [Playnite status bar progress via the main view model](docs/decisions/0036-playnite-status-bar-progress.md)
@@ -79,4 +83,7 @@ the HTTP sync endpoint is protected by a shared token.
   - [Overview cards omit game descriptions](docs/decisions/0039-overview-cards-omit-descriptions.md)
   - [Playnite-ratio thumbnail cards with metadata overlay](docs/decisions/0040-playnite-ratio-thumbnail-cards-with-metadata-overlay.md)
   - [Responsive overview grid density](docs/decisions/0041-responsive-overview-grid-density.md)
+  - [Extended game metadata schema](docs/decisions/0042-extended-game-metadata-schema.md)
+  - [Overview filters and sorting](docs/decisions/0043-overview-filters-and-sorting.md)
+  - [Metadata hash v2 for extended metadata](docs/decisions/0044-metadata-hash-v2.md)
 - [Requirements](requirements.md)

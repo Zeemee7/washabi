@@ -37,22 +37,97 @@ namespace Washabi.Playnite
             IEnumerable<string> sourceLibraries
         )
         {
-            var libraries = new List<string>();
+            return NormalizeNames(sourceLibraries);
+        }
+
+        public static List<string> NormalizeCategories(
+            IEnumerable<string> categories
+        )
+        {
+            return NormalizeNames(categories);
+        }
+
+        public static List<StoreLinkExport> NormalizeStoreLinks(
+            IEnumerable<StoreLinkExport> storeLinks
+        )
+        {
+            var links = new List<StoreLinkExport>();
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            if (sourceLibraries != null)
+            if (storeLinks != null)
             {
-                foreach (var value in sourceLibraries)
+                foreach (var value in storeLinks)
+                {
+                    if (value == null)
+                    {
+                        continue;
+                    }
+                    var name = PlainText(value.Name);
+                    var url = PlainText(value.Url);
+                    if (url.Length == 0)
+                    {
+                        continue;
+                    }
+                    var key = name + "\u0000" + url;
+                    if (!seen.Add(key))
+                    {
+                        continue;
+                    }
+                    links.Add(new StoreLinkExport { Name = name, Url = url });
+                }
+            }
+
+            links.Sort(
+                (left, right) =>
+                {
+                    var comparison = StringComparer.OrdinalIgnoreCase.Compare(
+                        left.Name,
+                        right.Name
+                    );
+                    if (comparison == 0)
+                    {
+                        comparison = StringComparer.OrdinalIgnoreCase.Compare(
+                            left.Url,
+                            right.Url
+                        );
+                    }
+                    if (comparison == 0)
+                    {
+                        comparison = StringComparer.Ordinal.Compare(
+                            left.Name,
+                            right.Name
+                        );
+                    }
+                    if (comparison == 0)
+                    {
+                        comparison = StringComparer.Ordinal.Compare(
+                            left.Url,
+                            right.Url
+                        );
+                    }
+                    return comparison;
+                }
+            );
+            return links;
+        }
+
+        private static List<string> NormalizeNames(IEnumerable<string> values)
+        {
+            var names = new List<string>();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (values != null)
+            {
+                foreach (var value in values)
                 {
                     var name = PlainText(value);
                     if (name.Length == 0 || !seen.Add(name))
                     {
                         continue;
                     }
-                    libraries.Add(name);
+                    names.Add(name);
                 }
             }
 
-            libraries.Sort(
+            names.Sort(
                 (left, right) =>
                 {
                     var comparison = StringComparer.OrdinalIgnoreCase.Compare(
@@ -64,7 +139,7 @@ namespace Washabi.Playnite
                         : StringComparer.Ordinal.Compare(left, right);
                 }
             );
-            return libraries;
+            return names;
         }
 
         public static string ComputeMetadataHash(
@@ -72,9 +147,27 @@ namespace Washabi.Playnite
             string description,
             int? year,
             IEnumerable<string> sourceLibraries,
-            string thumbnailFingerprint
+            string thumbnailFingerprint,
+            int? criticScore,
+            string added,
+            IEnumerable<StoreLinkExport> storeLinks,
+            string completionStatus,
+            IEnumerable<string> categories
         )
         {
+            var normalizedLinks = NormalizeStoreLinks(storeLinks);
+            var linkText = new StringBuilder();
+            foreach (var link in normalizedLinks)
+            {
+                if (linkText.Length > 0)
+                {
+                    linkText.Append('\n');
+                }
+                linkText.Append(link.Name);
+                linkText.Append('\t');
+                linkText.Append(link.Url);
+            }
+
             var fields = new[]
             {
                 title ?? string.Empty,
@@ -88,12 +181,19 @@ namespace Washabi.Playnite
                 ),
                 string.IsNullOrEmpty(thumbnailFingerprint)
                     ? "missing"
-                    : thumbnailFingerprint
+                    : thumbnailFingerprint,
+                criticScore.HasValue
+                    ? criticScore.Value.ToString(CultureInfo.InvariantCulture)
+                    : string.Empty,
+                added ?? string.Empty,
+                linkText.ToString(),
+                completionStatus ?? string.Empty,
+                string.Join("\n", NormalizeCategories(categories))
             };
 
             using (var payload = new MemoryStream())
             {
-                AppendUtf8(payload, "washabi-metadata-v1\n");
+                AppendUtf8(payload, "washabi-metadata-v2\n");
                 foreach (var field in fields)
                 {
                     var bytes = Encoding.UTF8.GetBytes(field);

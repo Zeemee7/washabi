@@ -13,6 +13,7 @@ import shutil
 import sys
 import tempfile
 import unicodedata
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -25,6 +26,7 @@ _WHITESPACE_RE = re.compile(r"\s+")
 _YEAR_RE = re.compile(r"\b(\d{4})\b")
 _SLUG_RE = re.compile(r"[^a-z0-9]+")
 _METADATA_HASH_RE = re.compile(r"^[0-9a-f]{64}$")
+_ISO_FRACTION_RE = re.compile(r"^(.*\.\d{6})\d+([+-]\d{2}:?\d{2})$")
 
 _THUMBNAIL_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif", ".svg"}
 _REMOTE_THUMBNAIL_PREFIXES = ("http://", "https://", "data:image/")
@@ -34,6 +36,11 @@ _REQUIRED_METADATA_FIELDS = (
     "thumbnail",
     "year",
     "sourceLibraries",
+    "criticScore",
+    "added",
+    "storeLinks",
+    "completionStatus",
+    "categories",
 )
 
 
@@ -85,19 +92,19 @@ def resolve_thumbnail(value: Any, base_dir: Path) -> str | Path | None:
     return path
 
 
-def normalize_source_libraries(value: Any) -> list[str]:
-    """Normalize a list of source libraries: trim, dedupe, sort."""
+def _normalize_names(value: Any, *, split_strings: bool) -> list[str]:
+    """Normalize a list of names: trim, dedupe case-insensitively, sort."""
     if value is None:
         return []
 
     if isinstance(value, str):
-        items: list[Any] = re.split(r"[,;]", value)
+        items: list[Any] = re.split(r"[,;]", value) if split_strings else [value]
     elif isinstance(value, (list, tuple, set)):
         items = list(value)
     else:
         items = [value]
 
-    libraries: list[str] = []
+    names: list[str] = []
     seen: set[str] = set()
     for item in items:
         if isinstance(item, dict):
@@ -106,8 +113,60 @@ def normalize_source_libraries(value: Any) -> list[str]:
         key = name.casefold()
         if name and key not in seen:
             seen.add(key)
-            libraries.append(name)
-    return sorted(libraries, key=str.casefold)
+            names.append(name)
+    return sorted(names, key=str.casefold)
+
+
+def normalize_source_libraries(value: Any) -> list[str]:
+    """Normalize a list of source libraries: trim, dedupe, sort."""
+    return _normalize_names(value, split_strings=True)
+
+
+def normalize_categories(value: Any) -> list[str]:
+    """Normalize a list of categories: trim, dedupe, sort."""
+    return _normalize_names(value, split_strings=False)
+
+
+def normalize_store_links(value: Any) -> list[dict[str, str]]:
+    """Normalize store links into sorted, deduplicated name/url objects."""
+    if value is None:
+        return []
+
+    if isinstance(value, (dict, str)):
+        items: list[Any] = [value]
+    elif isinstance(value, (list, tuple, set)):
+        items = list(value)
+    else:
+        items = [value]
+
+    links: list[dict[str, str]] = []
+    seen: set[tuple[str, str]] = set()
+    for item in items:
+        if isinstance(item, dict):
+            name = plain_text(_first_value(item, "Name", "name", "title"))
+            url = plain_text(_first_value(item, "Url", "url", "URL", "href", "Href"))
+        elif isinstance(item, str):
+            name = ""
+            url = plain_text(item)
+        else:
+            continue
+        if not url:
+            continue
+        key = (name.casefold(), url.casefold())
+        if key in seen:
+            continue
+        seen.add(key)
+        links.append({"name": name, "url": url})
+
+    links.sort(
+        key=lambda link: (
+            link["name"].casefold(),
+            link["url"].casefold(),
+            link["name"],
+            link["url"],
+        )
+    )
+    return links
 
 
 def extract_source_libraries(raw: dict[str, Any]) -> list[str]:
@@ -129,6 +188,91 @@ def extract_source_libraries(raw: dict[str, Any]) -> list[str]:
     )
 
 
+def extract_categories(raw: dict[str, Any]) -> list[str]:
+    return normalize_categories(
+        _first_value(raw, "Categories", "categories", "Category", "category")
+    )
+
+
+def extract_store_links(raw: dict[str, Any]) -> list[dict[str, str]]:
+    return normalize_store_links(
+        _first_value(
+            raw,
+            "StoreLinks",
+            "storeLinks",
+            "store_links",
+            "Links",
+            "links",
+        )
+    )
+
+
+def extract_critic_score(raw: dict[str, Any]) -> int | None:
+    value = _first_value(raw, "CriticScore", "criticScore", "critic_score")
+    if value is None or isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        score = int(value)
+    elif isinstance(value, str):
+        match = re.search(r"-?\d+", value)
+        if not match:
+            return None
+        score = int(match.group())
+    else:
+        return None
+    return score if 0 <= score <= 100 else None
+
+
+def parse_added(value: Any) -> str | None:
+    """Normalize a Playnite date-added value to canonical UTC ISO time."""
+    if isinstance(value, dict):
+        value = _first_value(
+            value, "Date", "date", "DateTime", "dateTime", "Value", "value"
+        )
+    if not isinstance(value, str):
+        return None
+
+    text = value.strip()
+    if not text:
+        return None
+    if text.endswith("Z") or text.endswith("z"):
+        text = text[:-1] + "+00:00"
+    text = _ISO_FRACTION_RE.sub(r"\1\2", text)
+    try:
+        parsed = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    parsed = parsed.astimezone(timezone.utc)
+    if parsed.year < 1900:
+        return None
+    return parsed.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def extract_added(raw: dict[str, Any]) -> str | None:
+    return parse_added(
+        _first_value(
+            raw, "Added", "added", "DateAdded", "dateAdded", "date_added"
+        )
+    )
+
+
+def extract_completion_status(raw: dict[str, Any]) -> str | None:
+    value = _first_value(
+        raw,
+        "CompletionStatus",
+        "completionStatus",
+        "completion_status",
+        "CompletionStatusName",
+        "completionStatusName",
+    )
+    if isinstance(value, dict):
+        value = _first_value(value, "Name", "name")
+    status = plain_text(value)
+    return status or None
+
+
 def extract_hidden(raw: dict[str, Any]) -> bool:
     value = _first_value(raw, "Hidden", "hidden")
     if isinstance(value, bool):
@@ -138,22 +282,38 @@ def extract_hidden(raw: dict[str, Any]) -> bool:
     return bool(value)
 
 
+def _store_links_fingerprint(value: Any) -> str:
+    return "\n".join(
+        f"{link['name']}\t{link['url']}" for link in normalize_store_links(value)
+    )
+
+
 def metadata_hash(
     title: str,
     description: str,
     year: int | None,
     source_libraries: list[str],
     thumbnail_fingerprint: str,
+    critic_score: int | None = None,
+    added: str | None = None,
+    store_links: Any = None,
+    completion_status: str | None = None,
+    categories: Any = None,
 ) -> str:
     """Compute a fast, versioned hash of the required game metadata."""
     digest = hashlib.sha256()
-    digest.update(b"washabi-metadata-v1\n")
+    digest.update(b"washabi-metadata-v2\n")
     fields = [
         title or "",
         description or "",
         "" if year is None else str(int(year)),
         "\n".join(normalize_source_libraries(source_libraries)),
         thumbnail_fingerprint or "missing",
+        "" if critic_score is None else str(int(critic_score)),
+        added or "",
+        _store_links_fingerprint(store_links),
+        completion_status or "",
+        "\n".join(normalize_categories(categories)),
     ]
     for field in fields:
         data = field.encode("utf-8")
@@ -226,6 +386,32 @@ def missing_required_metadata(game: dict[str, Any]) -> bool:
         isinstance(item, str) for item in libraries
     ):
         return True
+    critic_score = game.get("criticScore")
+    if critic_score is not None and (
+        isinstance(critic_score, bool)
+        or not isinstance(critic_score, int)
+        or not 0 <= critic_score <= 100
+    ):
+        return True
+    added = game.get("added")
+    if added is not None and not isinstance(added, str):
+        return True
+    store_links = game.get("storeLinks")
+    if not isinstance(store_links, list) or not all(
+        isinstance(link, dict)
+        and isinstance(link.get("name"), str)
+        and isinstance(link.get("url"), str)
+        for link in store_links
+    ):
+        return True
+    completion_status = game.get("completionStatus")
+    if completion_status is not None and not isinstance(completion_status, str):
+        return True
+    categories = game.get("categories")
+    if not isinstance(categories, list) or not all(
+        isinstance(item, str) for item in categories
+    ):
+        return True
     if not isinstance(game.get("metadataHash"), str) or not _METADATA_HASH_RE.match(
         game["metadataHash"]
     ):
@@ -240,12 +426,30 @@ def stored_metadata_hash(game: dict[str, Any], output_path: Path) -> str:
     year = game.get("year")
     if isinstance(year, bool) or not isinstance(year, int):
         year = None
+    critic_score = game.get("criticScore")
+    if (
+        isinstance(critic_score, bool)
+        or not isinstance(critic_score, int)
+        or not 0 <= critic_score <= 100
+    ):
+        critic_score = None
+    completion_status = game.get("completionStatus")
+    if not isinstance(completion_status, str):
+        completion_status = None
+    added = game.get("added")
+    if not isinstance(added, str):
+        added = None
     return metadata_hash(
         plain_text(game.get("title")),
         plain_text(game.get("description")),
         year,
         normalize_source_libraries(game.get("sourceLibraries")),
         _stored_thumbnail_fingerprint(game, output_path),
+        critic_score,
+        added,
+        game.get("storeLinks"),
+        completion_status,
+        game.get("categories"),
     )
 
 
@@ -336,6 +540,11 @@ def normalize_game(
     description = plain_text(_first_value(raw, "Description", "description"))
     year = extract_year(raw)
     source_libraries = extract_source_libraries(raw)
+    critic_score = extract_critic_score(raw)
+    added = extract_added(raw)
+    store_links = extract_store_links(raw)
+    completion_status = extract_completion_status(raw)
+    categories = extract_categories(raw)
     thumbnail = resolve_thumbnail(
         _first_value(
             raw,
@@ -362,6 +571,11 @@ def normalize_game(
             year,
             source_libraries,
             _thumbnail_fingerprint(thumbnail),
+            critic_score,
+            added,
+            store_links,
+            completion_status,
+            categories,
         )
 
     return {
@@ -369,6 +583,11 @@ def normalize_game(
         "year": year,
         "description": description,
         "sourceLibraries": source_libraries,
+        "criticScore": critic_score,
+        "added": added,
+        "storeLinks": store_links,
+        "completionStatus": completion_status,
+        "categories": categories,
         "thumbnail": thumbnail,
         "playniteId": extract_playnite_id(raw),
         "metadataHash": supplied_hash,
@@ -545,6 +764,11 @@ def _finalize_game(
         "sourceLibraries": normalize_source_libraries(
             game.get("sourceLibraries")
         ),
+        "criticScore": game.get("criticScore"),
+        "added": game.get("added"),
+        "storeLinks": normalize_store_links(game.get("storeLinks")),
+        "completionStatus": game.get("completionStatus"),
+        "categories": normalize_categories(game.get("categories")),
         "thumbnail": thumbnail_url,
         "playniteId": game.get("playniteId"),
         "metadataHash": game["metadataHash"],
