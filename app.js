@@ -76,8 +76,8 @@ let renderedCount = 0;
 let observer = null;
 let searchTimer = null;
 let libraryUrl = new URL(GAMES_URL, document.baseURI).href;
-let sortBy = "title";
-let sortDirection = "asc";
+let sortBy = "added";
+let sortDirection = "desc";
 
 const collator = new Intl.Collator(undefined, {
   sensitivity: "base",

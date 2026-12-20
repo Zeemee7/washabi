@@ -132,6 +132,10 @@ class LibraryTestCase(unittest.TestCase):
         ):
             self.assertIn(token, script)
         self.assertIn("game-score", script)
+        self.assertIn('let sortBy = "added";', script)
+        self.assertIn('let sortDirection = "desc";', script)
+        self.assertIn('<option value="added" selected>Date added</option>', html)
+        self.assertIn('aria-label="Sort ascending"', html)
 
     def test_overview_cards_omit_descriptions(self):
         script = (ROOT / "app.js").read_text(encoding="utf-8")

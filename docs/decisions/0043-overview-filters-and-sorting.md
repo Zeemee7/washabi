@@ -49,4 +49,5 @@ Search, filters, and sorting combine client-side. Summary cards display the
 release year and critic score alongside the title and source libraries; other
 metadata is not added to the card to preserve the specified overlay content and
 grid density. Missing values sort last in either direction, with title as the
-stable tie-breaker. Sorting defaults to title ascending.
+stable tie-breaker. The default sort order is defined in
+[0045 — Default sort by date added descending](0045-default-sort-by-date-added-descending.md).

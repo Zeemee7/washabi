@@ -23,7 +23,7 @@
   - Categories (multiple values, as set in Playnite)
 - In the overview (searchable list of games) games are shown with their title, thumbnail picture, release year, critic score, and source libraries (no description).
 - It is possible to set filters for all metadata list above, except title, description, and thumbnail.
-- It is possible to sort by title, release year, critic score, and date added.
+- It is possible to sort by title, release year, critic score, and date added. Default is date added, descending (most recent additions show first).
 - The thumbnail picture maintain more or less the the same ration as the (usual) thumbnail pictures of Playnite. Any additional information for a game is displayed on a semi-transparent overlay at the bottom of the thumbnail picture, so that the ration stays the same.
 - Displayed on a computer screen with a 1920x1080 resolution, around 30 games are visible at once. Displayed on a smartphone, around 4 games are visible at once.
 - The game library is accessible from the internet, as part of [simon-erhardt.de](https://github.com/Zeemee7/simon-erhardt.de). It uses the subdomain `games.simon-erhardt.de`. The integration into and the deployment to `simon-erhardt.de` is not part of this project.

@@ -14,7 +14,7 @@ Each game has a title, description, thumbnail, release year, source libraries
 (for example Steam, GOG, or Epic), critic score, date added, store links,
 completion status, and categories. The overview filters by every metadata field
 except title, description, and thumbnail, and can sort by title, release year,
-critic score, or date added. No game list or metadata is
+critic score, or date added (most recently added first by default). No game list or metadata is
 stored in the repository; until the library is synchronized, the page shows
 three marked example games (Doom, Dune 2, Goblins 3). The library is
 synchronized automatically from the user's
@@ -86,4 +86,5 @@ the HTTP sync endpoint is protected by a shared token.
   - [Extended game metadata schema](docs/decisions/0042-extended-game-metadata-schema.md)
   - [Overview filters and sorting](docs/decisions/0043-overview-filters-and-sorting.md)
   - [Metadata hash v2 for extended metadata](docs/decisions/0044-metadata-hash-v2.md)
+  - [Default sort by date added descending](docs/decisions/0045-default-sort-by-date-added-descending.md)
 - [Requirements](requirements.md)
