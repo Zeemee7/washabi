@@ -76,7 +76,7 @@ body::before {
 .site-header,
 main,
 .site-footer {
-  width: min(1240px, 100% - 2.5rem);
+  width: min(1740px, 100% - 2rem);
   margin-inline: auto;
 }
 
@@ -255,22 +255,21 @@ main {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-  gap: 1.4rem;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 0.75rem;
 }
 
 .game-card {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  height: 100%;
+  display: block;
+  aspect-ratio: 3 / 4;
   overflow: hidden;
   background: linear-gradient(175deg, var(--surface-raised), var(--surface) 55%);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
   box-shadow: var(--shadow);
   content-visibility: auto;
-  contain-intrinsic-size: 210px 430px;
+  contain-intrinsic-size: 160px 213px;
   transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
 
@@ -278,6 +277,7 @@ main {
   content: "";
   position: absolute;
   inset: 0;
+  z-index: 2;
   pointer-events: none;
   border-radius: inherit;
   background: linear-gradient(
@@ -313,12 +313,13 @@ main {
 }
 
 .game-thumbnail {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
-  aspect-ratio: 3 / 4;
+  height: 100%;
   object-fit: cover;
   background: var(--surface-raised);
-  border-bottom: 1px solid var(--border);
   transition: transform 0.35s ease, filter 0.2s ease;
 }
 
@@ -327,23 +328,30 @@ main {
   filter: saturate(1.12) contrast(1.03);
 }
 
-.game-card-body {
+.game-card-overlay {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 1;
   display: flex;
-  flex: 1;
   flex-direction: column;
-  gap: 0.5rem;
-  padding: 1rem 1.1rem 1.15rem;
+  gap: 0.22rem;
+  padding: 0.55rem 0.65rem 0.6rem;
+  background: rgba(7, 8, 12, 0.8);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  line-height: 1.2;
 }
 
 .game-badge {
   align-self: flex-start;
-  padding: 0.18rem 0.6rem;
+  padding: 0.1rem 0.4rem;
   color: var(--neon-magenta);
-  background: rgba(255, 61, 154, 0.1);
+  background: rgba(255, 61, 154, 0.2);
   border: 1px solid rgba(255, 61, 154, 0.5);
   border-radius: 999px;
   font-family: var(--mono);
-  font-size: 0.64rem;
+  font-size: 0.56rem;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -351,40 +359,45 @@ main {
 }
 
 .game-card h3 {
+  display: -webkit-box;
+  overflow: hidden;
   margin: 0;
-  font-size: 1.05rem;
+  font-size: 0.86rem;
   font-weight: 700;
-  line-height: 1.28;
-  letter-spacing: -0.015em;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
   color: var(--text);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
 .game-meta {
   margin: 0;
   color: var(--neon-cyan);
   font-family: var(--mono);
-  font-size: 0.72rem;
+  font-size: 0.66rem;
   font-weight: 700;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
 }
 
 .game-sources {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem;
+  gap: 0.22rem;
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
 .game-source {
-  padding: 0.12rem 0.5rem;
-  color: #c9d3e4;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--border);
+  padding: 0.08rem 0.38rem;
+  color: #dbe4f0;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 999px;
   font-family: var(--mono);
-  font-size: 0.66rem;
+  font-size: 0.58rem;
   font-weight: 600;
   letter-spacing: 0.02em;
 }
@@ -426,7 +439,7 @@ main {
   .site-header,
   main,
   .site-footer {
-    width: min(1240px, 100% - 1.5rem);
+    width: min(1740px, 100% - 1.5rem);
   }
 
   main {
@@ -438,8 +451,21 @@ main {
   }
 
   .game-grid {
-    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-    gap: 1rem;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 0.65rem;
+  }
+
+  .game-card-overlay {
+    gap: 0.25rem;
+    padding: 0.6rem 0.65rem 0.65rem;
+  }
+
+  .game-card h3 {
+    font-size: 0.95rem;
+  }
+
+  .game-source {
+    font-size: 0.62rem;
   }
 }
 

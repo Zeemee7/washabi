@@ -103,7 +103,7 @@ External simon-erhardt.de deployment (outside this project)
 Browser
   └── static site (index.html, styles.css, app.js, assets/)
         ├── fetches data/games.json (404 or empty library -> marked example games)
-        ├── renders cards with lazy thumbnails, release year, source libraries
+        ├── renders poster cards with lazy thumbnails and bottom metadata overlay
         ├── normalized title search, live count, example/empty/error states
         └── relative image paths resolved against data/games.json URL
 ```
@@ -116,13 +116,17 @@ Browser
   into a responsive CSS grid in incremental batches of 60, triggered as an
   `IntersectionObserver` sentinel approaches the viewport (with a fallback to
   render all batches when unsupported). Offscreen cards use
-  `content-visibility: auto`. Each card shows a 3:4 poster thumbnail
-  (`loading="lazy"`, `decoding="async"`, empty `alt` because the title follows
-  in the same card), title, release year, and source library chips; descriptions
-  are stored in the data but not shown in the overview. Thumbnail paths are
-  resolved relative to the `games.json` URL;
-  missing images or load errors fall back to `assets/thumbnail-placeholder.svg`.
-  A status message reports loading and fetch errors.
+  `content-visibility: auto`. Each card is a 3:4 poster (`aspect-ratio: 3 / 4`)
+  filled by the thumbnail (`loading="lazy"`, `decoding="async"`, empty `alt`
+  because the title follows in the same card); the example badge, title, release
+  year, and source library chips sit on a semi-transparent overlay anchored to
+  the bottom of the thumbnail so the poster ratio stays intact. Descriptions are
+  stored in the data but not shown in the overview. Thumbnail paths are resolved
+  relative to the `games.json` URL; missing images or load errors fall back to
+  `assets/thumbnail-placeholder.svg`. The responsive grid is sized to show
+  around 30 cards at 1920x1080 (up to 10 columns in a 1740px container) and
+  around 4 cards on a smartphone (two columns). A status message reports loading
+  and fetch errors.
 - **Search:** a labeled search input filters the in-memory game list by title,
   with rendering debounced by 100ms. Titles and search terms are lowercased and
   reduced to Unicode letters and digits. Unquoted search terms drop English
@@ -138,9 +142,9 @@ Browser
   and grid overlay, sticky translucent header with gradient divider, bold
   neon-lime primary accent (wasabi brand color) with electric-cyan and magenta
   highlights, system sans-serif typography with monospace labels, raised search
-  panel with neon focus ring, rounded gradient card surfaces with neon hover
-  glow, stylized wasabi root SVG logo, card cover art, compact source chips,
-  and neutral professional copy.
+  panel with neon focus ring, rounded poster cards with bottom metadata overlays
+  and neon hover glow, stylized wasabi root SVG logo, compact source chips, and
+  neutral professional copy.
 - **Example games:** Doom, Dune 2, and Goblins 3 with example release years and
   source libraries, marked with an "Example" badge and replaced as soon as real
   games are synchronized.
@@ -400,3 +404,5 @@ Browser
 - [0037 — Normalized title search with stop words and quoted phrases](decisions/0037-normalized-title-search.md)
 - [0038 — Modern dark neon UI design](decisions/0038-modern-dark-neon-ui.md)
 - [0039 — Overview cards omit game descriptions](decisions/0039-overview-cards-omit-descriptions.md)
+- [0040 — Playnite-ratio thumbnail cards with metadata overlay](decisions/0040-playnite-ratio-thumbnail-cards-with-metadata-overlay.md)
+- [0041 — Responsive overview grid density](decisions/0041-responsive-overview-grid-density.md)

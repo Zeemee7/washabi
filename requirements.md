@@ -17,6 +17,8 @@
   - Release year
   - Source library (e.g. Epic, Steam, GOG, ...). A game can have multiple source libraries, if it has been bought multiple times.
 - In the overview (searchable list of games) games are shown with their title, thumbnail picture, release year and source libraries (no description).
+- The thumbnail picture maintain more or less the the same ration as the (usual) thumbnail pictures of Playnite. Any additional information for a game is displayed on a semi-transparent overlay at the bottom of the thumbnail picture, so that the ration stays the same.
+- Displayed on a computer screen with a 1920x1080 resolution, around 30 games are visible at once. Displayed on a smartphone, around 4 games are visible at once.
 - The game library is accessible from the internet, as part of [simon-erhardt.de](https://github.com/Zeemee7/simon-erhardt.de). It uses the subdomain `games.simon-erhardt.de`. The integration into and the deployment to `simon-erhardt.de` is not part of this project.
 - If the game library is empty, it shows the following games as examples. They are marked as such and are not displayed as soon as the library has real games from the user.
   - "Doom"

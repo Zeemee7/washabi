@@ -112,6 +112,19 @@ class LibraryTestCase(unittest.TestCase):
         self.assertIn("game-meta", script)
         self.assertIn("game-sources", script)
 
+    def test_overview_cards_use_thumbnail_overlay_and_responsive_density(self):
+        script = (ROOT / "app.js").read_text(encoding="utf-8")
+        styles = (ROOT / "styles.css").read_text(encoding="utf-8")
+        self.assertIn('overlay.className = "game-card-overlay"', script)
+        self.assertNotIn("game-card-body", script)
+        self.assertIn("aspect-ratio: 3 / 4;", styles)
+        self.assertIn(".game-card-overlay", styles)
+        self.assertIn("inset: auto 0 0;", styles)
+        self.assertIn("background: rgba(7, 8, 12, 0.8);", styles)
+        self.assertIn("width: min(1740px, 100% - 2rem);", styles)
+        self.assertIn("minmax(160px, 1fr)", styles)
+        self.assertIn("minmax(140px, 1fr)", styles)
+
     def test_library_data_is_not_part_of_repository(self):
         ignore = (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
         self.assertIn("data/games.json", ignore)

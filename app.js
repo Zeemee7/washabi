@@ -107,25 +107,25 @@ function createGameCard(game) {
   });
   card.append(thumbnail);
 
-  const body = document.createElement("div");
-  body.className = "game-card-body";
+  const overlay = document.createElement("div");
+  overlay.className = "game-card-overlay";
 
   if (game.example) {
     const badge = document.createElement("span");
     badge.className = "game-badge";
     badge.textContent = "Example";
-    body.append(badge);
+    overlay.append(badge);
   }
 
   const title = document.createElement("h3");
   title.textContent = game.title;
-  body.append(title);
+  overlay.append(title);
 
   if (game.year !== undefined && game.year !== null && game.year !== "") {
     const meta = document.createElement("p");
     meta.className = "game-meta";
     meta.textContent = String(game.year);
-    body.append(meta);
+    overlay.append(meta);
   }
 
   const sourceLibraries = Array.isArray(game.sourceLibraries)
@@ -143,10 +143,10 @@ function createGameCard(game) {
       item.textContent = library;
       sources.append(item);
     }
-    body.append(sources);
+    overlay.append(sources);
   }
 
-  card.append(body);
+  card.append(overlay);
   return card;
 }
 

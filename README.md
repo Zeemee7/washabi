@@ -4,7 +4,8 @@
 small web application for viewing a personal game library in the browser. It is
 designed for mature gamers with a serious interest in gaming and a large
 library: a modern dark interface with bold neon highlights puts cover art and
-titles first, and
+titles first (metadata sits in a bottom overlay on Playnite-proportioned poster
+cards), and
 title search filters up to thousands of games as you type, ignoring case,
 punctuation, and common filler words (or preserving them when quoted).
 
@@ -76,4 +77,6 @@ the HTTP sync endpoint is protected by a shared token.
   - [Normalized title search with stop words and quoted phrases](docs/decisions/0037-normalized-title-search.md)
   - [Modern dark neon UI design](docs/decisions/0038-modern-dark-neon-ui.md)
   - [Overview cards omit game descriptions](docs/decisions/0039-overview-cards-omit-descriptions.md)
+  - [Playnite-ratio thumbnail cards with metadata overlay](docs/decisions/0040-playnite-ratio-thumbnail-cards-with-metadata-overlay.md)
+  - [Responsive overview grid density](docs/decisions/0041-responsive-overview-grid-density.md)
 - [Requirements](requirements.md)
