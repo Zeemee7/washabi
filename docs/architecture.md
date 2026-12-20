@@ -308,8 +308,9 @@ Browser
   Playnite plugin in Release configuration with the .NET SDK, then builds the
   image and pushes it to GHCR as `ghcr.io/zeemee7/washabi` tagged `latest` and
   commit SHA.
-- **Releases:** `scripts/release.sh` fetches the latest commit on `main`,
-  creates a UTC date/time release tag (`YYYYMMDD.HHMMSS.0.0`), and pushes it.
+- **Releases:** `scripts/release.sh` pushes local `main` to the remote and
+  creates and pushes a UTC date/time release tag (`YYYYMMDD.HHMMSS.0.0`) on
+  its latest commit.
   `.github/workflows/release.yml` validates the tag/commit, runs tests, stamps
   the version into `extension.yaml`, builds the plugin with the version as DLL
   file/informational version, packages it with `extension.yaml`, `logo.png`,
@@ -429,3 +430,5 @@ Browser
 - [0042 — Extended game metadata schema](decisions/0042-extended-game-metadata-schema.md)
 - [0043 — Overview filters and sorting](decisions/0043-overview-filters-and-sorting.md)
 - [0044 — Metadata hash v2 for extended metadata](decisions/0044-metadata-hash-v2.md)
+- [0045 — Default sort by date added descending](decisions/0045-default-sort-by-date-added-descending.md)
+- [0046 — Release script pushes main before tagging](decisions/0046-release-script-pushes-main-before-tagging.md)

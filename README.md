@@ -87,4 +87,5 @@ the HTTP sync endpoint is protected by a shared token.
   - [Overview filters and sorting](docs/decisions/0043-overview-filters-and-sorting.md)
   - [Metadata hash v2 for extended metadata](docs/decisions/0044-metadata-hash-v2.md)
   - [Default sort by date added descending](docs/decisions/0045-default-sort-by-date-added-descending.md)
+  - [Release script pushes main before tagging](docs/decisions/0046-release-script-pushes-main-before-tagging.md)
 - [Requirements](requirements.md)

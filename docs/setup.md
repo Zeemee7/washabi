@@ -167,10 +167,11 @@ From a checkout with push access to the repository, run:
 scripts/release.sh
 ```
 
-The script fetches the latest commit on `main`, creates a release version
+The script pushes local `main` to the remote, creates a release version
 from the current UTC date and time in the `Major.Minor.Build.Revision` scheme
 (`YYYYMMDD.HHMMSS.0.0`, for example `20261218.230055.0.0` for
-2026-12-18 23:00:55 UTC), and pushes a tag with that version. The tag push
+2026-12-18 23:00:55 UTC), and adds and pushes a tag on the latest commit on
+`main` with that version. The tag push
 triggers `.github/workflows/release.yml`, which validates the release version
 and that its commit is on `main`, runs the tests, stamps the same version into
 the Playnite plugin manifest, builds the plugin with the release version as

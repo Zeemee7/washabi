@@ -51,7 +51,7 @@ class PluginReleaseTestCase(unittest.TestCase):
                 "Type: GenericPlugin\n",
             )
 
-    def test_release_script_pushes_version_tag_for_remote_main(self):
+    def test_release_script_pushes_main_and_version_tag(self):
         script = ROOT / "scripts" / "release.sh"
         self.assertTrue(os.access(script, os.X_OK))
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -70,7 +70,7 @@ class PluginReleaseTestCase(unittest.TestCase):
 
             (work / "file.txt").write_text("second\n", encoding="utf-8")
             self._git(work, "commit", "-am", "feat: Second commit")
-            self._git(work, "push", "origin", "main")
+            local_commit = self._git(work, "rev-parse", "refs/heads/main")
 
             result = subprocess.run(
                 [str(script)],
@@ -85,6 +85,7 @@ class PluginReleaseTestCase(unittest.TestCase):
             tag_commit = self._git(
                 remote, "rev-parse", f"refs/tags/{version}^{{commit}}"
             )
+            self.assertEqual(remote_commit, local_commit)
             self.assertEqual(tag_commit, remote_commit)
 
     def _git(self, cwd, *args):
