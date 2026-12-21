@@ -56,24 +56,30 @@ Playnite (Windows desktop)
         ├── overrides OnLibraryUpdated (after Playnite library/metadata update)
         ├── reads DuplicateHider groups; one canonical visible game per group,
         │     merged source libraries from all copies, hidden games excluded
-        ├── computes versioned metadataHash per canonical game (fast check)
         ├── GET /api/sync/library → identities + metadataHash/missingMetadata
+        │     + syncApiVersion (abort sync if incompatible before any write)
+        ├── computes versioned metadataHash per canonical game (fast check)
         ├── uploads new, incomplete, changed games in batches of 25 as zips
         │     (playnite-export.json with MetadataHash + copied covers)
         ├── POST /api/sync/games → upsert batch (adds/updates metadata)
         └── POST /api/sync/reconcile → canonical visible game identities
-              (Authorization: Bearer <syncToken>; serverUrl configured locally)
+              (Authorization: Bearer <syncToken>;
+               X-Washabi-Sync-Api-Version on every request;
+               serverUrl configured locally)
               │
               ▼
 Washabi server (scripts/server.py, Python standard library)
   ├── ThreadingHTTPServer on port 80 (Docker) or 8000 (local default)
   ├── static frontend: index.html, styles.css, app.js, assets/, data/
-  ├── GET /api/health (public)
-  ├── GET /api/sync/library (Bearer token from WASHABI_SYNC_TOKEN)
-  ├── POST /api/sync/games (Bearer; json, multipart, or zip)
+  ├── GET /api/health (public; includes syncApiVersion)
+  ├── GET /api/sync/library (Bearer token from WASHABI_SYNC_TOKEN;
+  │     includes syncApiVersion)
+  ├── POST /api/sync/games (Bearer; matching X-Washabi-Sync-Api-Version;
+  │     json, multipart, or zip; 426 on version mismatch)
   │     ├── validates batch, adds new games, updates changed/incomplete ones
   │     └── atomically updates <data-dir>/games.json per batch, prunes thumbnails
-  ├── POST /api/sync/reconcile (Bearer; JSON identities; hidden entries ignored)
+  ├── POST /api/sync/reconcile (Bearer; matching sync API version header;
+  │     JSON identities; hidden entries ignored)
   │     └── removes absent games and prunes unused thumbnails
   └── persistent /app/data volume (external deployment mounts storage)
               │
@@ -199,12 +205,15 @@ Browser
   a thumbnail fingerprint (file length + mtime for local covers, URL for remote
   covers, `missing` otherwise), critic score, canonical UTC date added,
   normalized store links, completion status, and sorted unique categories. The
-  plugin fetches existing identities
-  (`id`, `title`, `playniteId`, `metadataHash`, `missingMetadata`) via `GET
-  <serverUrl>/api/sync/library`, matches by Playnite GUID (title fallback for
-  legacy entries), and uploads only games that are missing from Washabi, have
-  `missingMetadata`/no hash, match a changed hash, or need their legacy
-  Playnite ID migrated.
+  plugin fetches the library snapshot (`syncApiVersion` plus existing
+  identities `id`, `title`, `playniteId`, `metadataHash`, `missingMetadata`)
+  via `GET <serverUrl>/api/sync/library`, verifies that the server's sync API
+  version matches the plugin's before preparing any game, matches by Playnite
+  GUID (title fallback for legacy entries), and uploads only games that are
+  missing from Washabi, have `missingMetadata`/no hash, match a changed hash,
+  or need their legacy Playnite ID migrated. If the versions differ (or the
+  server does not advertise one), synchronization is prevented with no writes
+  and the user is notified under Playnite's bell icon.
 - **Automatic flow:** `OnLibraryUpdated` runs the sync in the background.
   Games to transfer are batched (25 per zip) as `playnite-export.json` with
   `Id`, `Name`, `Description`, `ReleaseDate`, `SourceLibraries`, `CriticScore`,
@@ -216,7 +225,10 @@ Browser
   uploads, it sends canonical visible identities to `POST
   <serverUrl>/api/sync/reconcile` so the server removes hidden, absent, or
   duplicate hidden games. Every request uses `Authorization: Bearer
-  <syncToken>`. Configuration (`serverUrl`, default
+  <syncToken>` and `X-Washabi-Sync-Api-Version: <version>`; the server rejects
+  write requests whose sync API version header is missing or mismatched with
+  HTTP 426 (see
+  [0048 — Sync API version compatibility check](decisions/0048-sync-api-version-compatibility.md)). Configuration (`serverUrl`, default
   `https://games.simon-erhardt.de`; `syncToken`) is edited in Playnite's
   standard plugin settings UI and persisted through `LoadPluginSettings` /
   `SavePluginSettings` in the plugin's user data directory; existing
@@ -237,8 +249,12 @@ Browser
   root (frontend files, `assets/`, and the data directory only; no directory
   listings) and exposes `GET /api/health` plus the sync API. All sync endpoints
   require the `WASHABI_SYNC_TOKEN` environment variable and matching Bearer
-  token; if no token is configured they return 503.
-  - `GET /api/sync/library` returns `{"games":[{"id","title","playniteId","metadataHash","missingMetadata"}]}`.
+  token; if no token is configured they return 503. Sync API version `1` is
+  advertised in the `syncApiVersion` field of `/api/health` and
+  `/api/sync/library` and in the `X-Washabi-Sync-Api-Version` header on every
+  JSON response; write endpoints require the matching header and return 426
+  otherwise.
+  - `GET /api/sync/library` returns `{"syncApiVersion", "games":[{"id","title","playniteId","metadataHash","missingMetadata"}]}`.
   - `POST /api/sync/games` accepts a batch as `application/json`,
     `multipart/form-data` (`export` JSON part plus thumbnail files), or
     `application/zip` containing `playnite-export.json` and optional
@@ -377,11 +393,13 @@ Browser
   schema and served local thumbnails.
 - `tests/test_server.py` starts `scripts/server.py` against a temporary data
   directory and verifies static serving/path restrictions, `/api/health`,
-  auth/disabled states, library identity listing with metadata hashes and
-  `missingMetadata`, incremental JSON/multipart/zip additions and updates,
-  extended metadata storage, plugin-supplied hash change detection, resumable
-  batches, hidden-game handling, reconciliation and stale thumbnail cleanup,
-  atomic rejection of invalid input, and archive traversal rejection.
+  advertised sync API version and rejection of missing/mismatched version
+  headers without writes, auth/disabled states, library identity listing with
+  metadata hashes and `missingMetadata`, incremental JSON/multipart/zip
+  additions and updates, extended metadata storage, plugin-supplied hash
+  change detection, resumable batches, hidden-game handling, reconciliation
+  and stale thumbnail cleanup, atomic rejection of invalid input, and archive
+  traversal rejection.
 - `tests/test_sync_playnite.py` verifies sync behavior: adding missing,
   updating changed/incomplete games, release year/source library/extended
   metadata mapping (critic score, added, store links, completion status,
@@ -392,7 +410,9 @@ Browser
 - `tests/test_plugin.py` verifies the manifest, logo, settings UI, SDK
   references, `OnLibraryUpdated`, DuplicateHider integration, metadata hash
   computation (`v2`), extended export fields, zip batches, reconcile,
-  Dockerfile volume, and publish/release workflows.
+  sync API compatibility check before any upload/reconcile and matching
+  server/plugin version constants, Dockerfile volume, and publish/release
+  workflows.
 - `tests/test_release.py` verifies release version validation, manifest
   stamping, and `scripts/release.sh`.
 - `tests/test_install_plugin.py` verifies the default install target, GitHub
@@ -449,3 +469,4 @@ Browser
 - [0045 — Default sort by date added descending](decisions/0045-default-sort-by-date-added-descending.md)
 - [0046 — Release script pushes main before tagging](decisions/0046-release-script-pushes-main-before-tagging.md)
 - [0047 — Game detail view as an accessible modal dialog](decisions/0047-game-detail-view.md)
+- [0048 — Sync API version compatibility check](decisions/0048-sync-api-version-compatibility.md)

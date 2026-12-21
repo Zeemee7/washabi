@@ -94,6 +94,9 @@ namespace Washabi.Playnite
 
     internal sealed class LibrarySnapshot
     {
+        [SerializationPropertyName("syncApiVersion")]
+        public int SyncApiVersion { get; set; }
+
         [SerializationPropertyName("games")]
         public List<LibraryGameIdentity> Games { get; set; }
     }

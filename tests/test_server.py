@@ -54,31 +54,42 @@ class WashabiServerTestCase(unittest.TestCase):
             headers["Authorization"] = f"Bearer {token}"
         return headers
 
+    def sync_headers(
+        self,
+        token=TOKEN,
+        api_version=server.SYNC_API_VERSION,
+        content_type=None,
+    ):
+        headers = self.auth_headers(token)
+        if content_type is not None:
+            headers["Content-Type"] = content_type
+        if api_version is not None:
+            headers[server.SYNC_API_VERSION_HEADER] = str(api_version)
+        return headers
+
     def get_library_identities(self, token=TOKEN):
         return self.request(
-            "/api/sync/library", headers=self.auth_headers(token)
+            "/api/sync/library", headers=self.sync_headers(token)
         )
 
-    def add_json(self, payload, token=TOKEN):
-        headers = {"Content-Type": "application/json"}
-        if token is not None:
-            headers["Authorization"] = f"Bearer {token}"
+    def add_json(self, payload, token=TOKEN, api_version=server.SYNC_API_VERSION):
         return self.request(
             "/api/sync/games",
             method="POST",
             data=json.dumps(payload).encode("utf-8"),
-            headers=headers,
+            headers=self.sync_headers(
+                token, api_version=api_version, content_type="application/json"
+            ),
         )
 
-    def reconcile(self, payload, token=TOKEN):
-        headers = {"Content-Type": "application/json"}
-        if token is not None:
-            headers["Authorization"] = f"Bearer {token}"
+    def reconcile(self, payload, token=TOKEN, api_version=server.SYNC_API_VERSION):
         return self.request(
             "/api/sync/reconcile",
             method="POST",
             data=json.dumps(payload).encode("utf-8"),
-            headers=headers,
+            headers=self.sync_headers(
+                token, api_version=api_version, content_type="application/json"
+            ),
         )
 
     def add_zip(self, files, token=TOKEN):
@@ -86,14 +97,11 @@ class WashabiServerTestCase(unittest.TestCase):
         with zipfile.ZipFile(archive_path, "w") as archive:
             for name, content in files.items():
                 archive.writestr(name, content)
-        headers = {"Content-Type": "application/zip"}
-        if token is not None:
-            headers["Authorization"] = f"Bearer {token}"
         return self.request(
             "/api/sync/games",
             method="POST",
             data=archive_path.read_bytes(),
-            headers=headers,
+            headers=self.sync_headers(token, content_type="application/zip"),
         )
 
     def multipart_body(self, export, thumbnails=()):
@@ -131,7 +139,10 @@ class WashabiServerTestCase(unittest.TestCase):
 
         status, body = self.request("/api/health")
         self.assertEqual(status, 200)
-        self.assertEqual(json.loads(body), {"status": "ok"})
+        self.assertEqual(
+            json.loads(body),
+            {"status": "ok", "syncApiVersion": server.SYNC_API_VERSION},
+        )
 
         status, _ = self.request("/scripts/server.py")
         self.assertEqual(status, 404)
@@ -143,7 +154,10 @@ class WashabiServerTestCase(unittest.TestCase):
 
         status, body = self.get_library_identities()
         self.assertEqual(status, 200)
-        self.assertEqual(json.loads(body), {"games": []})
+        self.assertEqual(
+            json.loads(body),
+            {"syncApiVersion": server.SYNC_API_VERSION, "games": []},
+        )
 
     def test_sync_endpoints_require_bearer_token(self):
         payload = {"games": [{"Name": "Doom"}]}
@@ -586,10 +600,7 @@ class WashabiServerTestCase(unittest.TestCase):
             "/api/sync/games",
             method="POST",
             data=body,
-            headers={
-                "Content-Type": content_type,
-                "Authorization": f"Bearer {TOKEN}",
-            },
+            headers=self.sync_headers(content_type=content_type),
         )
         self.assertEqual(status, 200, response_body)
         self.assertEqual(
@@ -637,10 +648,7 @@ class WashabiServerTestCase(unittest.TestCase):
             "/api/sync/games",
             method="POST",
             data=b"{}",
-            headers={
-                "Content-Type": "text/plain",
-                "Authorization": f"Bearer {TOKEN}",
-            },
+            headers=self.sync_headers(content_type="text/plain"),
         )
         self.assertEqual(status, 415)
 
@@ -648,12 +656,45 @@ class WashabiServerTestCase(unittest.TestCase):
             "/api/sync/reconcile",
             method="POST",
             data=b"{}",
-            headers={
-                "Content-Type": "application/zip",
-                "Authorization": f"Bearer {TOKEN}",
-            },
+            headers=self.sync_headers(content_type="application/zip"),
         )
         self.assertEqual(status, 415)
+
+    def test_incompatible_sync_api_version_is_rejected_without_writes(self):
+        status, body = self.add_json(
+            {"games": [{"Id": "guid-doom", "Name": "Doom"}]}
+        )
+        self.assertEqual(status, 200, body)
+        original = self.request("/data/games.json")[1]
+
+        for api_version in (None, server.SYNC_API_VERSION + 1):
+            with self.subTest(api_version=api_version):
+                status, body = self.add_json(
+                    {"games": [{"Id": "guid-dune", "Name": "Dune 2"}]},
+                    api_version=api_version,
+                )
+                self.assertEqual(status, 426, body)
+                payload = json.loads(body)
+                self.assertEqual(
+                    payload["syncApiVersion"], server.SYNC_API_VERSION
+                )
+                self.assertIn("sync API version", payload["error"])
+                self.assertEqual(self.request("/data/games.json")[1], original)
+
+                status, body = self.reconcile(
+                    {"games": []},
+                    api_version=api_version,
+                )
+                self.assertEqual(status, 426, body)
+                self.assertEqual(self.request("/data/games.json")[1], original)
+
+        status, body = self.get_library_identities()
+        self.assertEqual(status, 200)
+        library = json.loads(body)
+        self.assertEqual(library["syncApiVersion"], server.SYNC_API_VERSION)
+        self.assertEqual(
+            [game["title"] for game in library["games"]], ["Doom"]
+        )
 
 
 if __name__ == "__main__":

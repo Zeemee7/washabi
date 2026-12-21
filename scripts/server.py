@@ -27,6 +27,8 @@ ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8000
 DEFAULT_MAX_UPLOAD_BYTES = 2 * 1024 * 1024 * 1024
+SYNC_API_VERSION = 1
+SYNC_API_VERSION_HEADER = "X-Washabi-Sync-Api-Version"
 SYNC_LIBRARY_PATH = "/api/sync/library"
 SYNC_GAMES_PATH = "/api/sync/games"
 SYNC_RECONCILE_PATH = "/api/sync/reconcile"
@@ -76,6 +78,8 @@ class WashabiHandler(BaseHTTPRequestHandler):
             return
 
         if not self._check_sync_access():
+            return
+        if not self._check_sync_api_version():
             return
 
         if path == SYNC_RECONCILE_PATH:
@@ -165,7 +169,9 @@ class WashabiHandler(BaseHTTPRequestHandler):
         path = urlsplit(self.path).path
         if path == HEALTH_PATH:
             self._send_json(
-                HTTPStatus.OK, {"status": "ok"}, send_body=send_body
+                HTTPStatus.OK,
+                {"status": "ok", "syncApiVersion": SYNC_API_VERSION},
+                send_body=send_body,
             )
             return
 
@@ -177,7 +183,9 @@ class WashabiHandler(BaseHTTPRequestHandler):
                     self.washabi_server.data_dir / "games.json"
                 )
             self._send_json(
-                HTTPStatus.OK, {"games": games}, send_body=send_body
+                HTTPStatus.OK,
+                {"syncApiVersion": SYNC_API_VERSION, "games": games},
+                send_body=send_body,
             )
             return
 
@@ -259,6 +267,26 @@ class WashabiHandler(BaseHTTPRequestHandler):
             )
             return False
         return True
+
+    def _check_sync_api_version(self) -> bool:
+        expected = str(SYNC_API_VERSION)
+        provided = self.headers.get(SYNC_API_VERSION_HEADER, "").strip()
+        if provided == expected:
+            return True
+
+        self.close_connection = True
+        self._send_json(
+            HTTPStatus.UPGRADE_REQUIRED,
+            {
+                "error": (
+                    "Incompatible Washabi sync API version. This server "
+                    f"requires sync API version {expected} in the "
+                    f"{SYNC_API_VERSION_HEADER} header."
+                ),
+                "syncApiVersion": SYNC_API_VERSION,
+            },
+        )
+        return False
 
     def _validated_content_length(self) -> int | None:
         length_header = self.headers.get("Content-Length")
@@ -432,6 +460,7 @@ class WashabiHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header(SYNC_API_VERSION_HEADER, str(SYNC_API_VERSION))
         for key, value in (headers or {}).items():
             self.send_header(key, value)
         self.end_headers()

@@ -27,7 +27,9 @@ the results of Playnite's
 copies are merged into one game with multiple source libraries while hidden
 games are removed. Only new, incomplete, or changed games are sent over HTTP in
 incremental, resumable batches to the Washabi server, whether it runs locally
-or at `games.simon-erhardt.de`, and removed games are reconciled. The server
+or at `games.simon-erhardt.de`, and removed games are reconciled. Before any
+upload, the plugin verifies that the server's sync API version matches its
+own and aborts with a Playnite notification if they are incompatible. The server
 stores the library in a persistent data volume. Releases are triggered from the
 developer machine with a UTC date-and-time based release version tag and
 publish a GitHub release with the versioned Playnite extension plus a
@@ -91,4 +93,5 @@ the HTTP sync endpoint is protected by a shared token.
   - [Default sort by date added descending](docs/decisions/0045-default-sort-by-date-added-descending.md)
   - [Release script pushes main before tagging](docs/decisions/0046-release-script-pushes-main-before-tagging.md)
   - [Game detail view as an accessible modal dialog](docs/decisions/0047-game-detail-view.md)
+  - [Sync API version compatibility check](docs/decisions/0048-sync-api-version-compatibility.md)
 - [Requirements](requirements.md)

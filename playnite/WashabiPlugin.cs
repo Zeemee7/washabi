@@ -77,13 +77,14 @@ namespace Washabi.Playnite
 
                 using (var client = new WashabiClient(serverUrl, token))
                 {
+                    var snapshot = await client
+                        .GetLibraryAsync()
+                        .ConfigureAwait(false);
+                    EnsureCompatibleServer(snapshot, serverUrl);
                     var exporter = new LibraryExporter(PlayniteApi, logger);
                     var preparedGames = exporter.PrepareGames();
                     var total = preparedGames.Count;
                     statusBar.ShowProgress(0, total);
-                    var snapshot = await client
-                        .GetLibraryAsync()
-                        .ConfigureAwait(false);
                     var existingByPlayniteId = new Dictionary<string, LibraryGameIdentity>(
                         StringComparer.OrdinalIgnoreCase
                     );
@@ -256,6 +257,32 @@ namespace Washabi.Playnite
                 statusBar.Hide();
                 DeleteTempDirectory(tempDirectory);
             }
+        }
+
+        private static void EnsureCompatibleServer(
+            LibrarySnapshot snapshot,
+            string serverUrl
+        )
+        {
+            var expected = WashabiClient.SyncApiVersion;
+            if (snapshot != null && snapshot.SyncApiVersion == expected)
+            {
+                return;
+            }
+
+            var actual = snapshot != null && snapshot.SyncApiVersion > 0
+                ? snapshot.SyncApiVersion.ToString()
+                : "unknown";
+            throw new InvalidOperationException(
+                string.Format(
+                    "The Washabi server at {0} is not compatible with this plugin " +
+                    "(server sync API version: {1}, plugin expects: {2}). " +
+                    "Update the plugin or the server.",
+                    serverUrl,
+                    actual,
+                    expected
+                )
+            );
         }
 
         private static string NormalizeTitle(string title)

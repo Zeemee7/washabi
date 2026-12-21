@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Net;
 using System.Net.Http;
@@ -12,6 +13,9 @@ namespace Washabi.Playnite
 {
     internal sealed class WashabiClient : IDisposable
     {
+        internal const int SyncApiVersion = 1;
+        internal const string SyncApiVersionHeader = "X-Washabi-Sync-Api-Version";
+
         private readonly HttpClient http;
         private readonly string baseUrl;
 
@@ -27,6 +31,10 @@ namespace Washabi.Playnite
                 token
             );
             http.DefaultRequestHeaders.Add("User-Agent", "Washabi-Playnite-Plugin");
+            http.DefaultRequestHeaders.Add(
+                SyncApiVersionHeader,
+                SyncApiVersion.ToString(CultureInfo.InvariantCulture)
+            );
         }
 
         public async Task<LibrarySnapshot> GetLibraryAsync()

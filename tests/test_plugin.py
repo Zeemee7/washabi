@@ -135,8 +135,46 @@ class PlaynitePluginTestCase(unittest.TestCase):
         self.assertIn("/api/sync/games", client)
         self.assertIn("/api/sync/reconcile", client)
         self.assertIn("application/zip", client)
+        self.assertIn("X-Washabi-Sync-Api-Version", client)
+        self.assertIn("SyncApiVersion", client)
         self.assertIn("System.IO.Compression", project)
         self.assertFalse((PLUGIN_DIR / "GitHubClient.cs").exists())
+
+    def test_plugin_checks_sync_api_compatibility_before_syncing(self):
+        server = (ROOT / "scripts" / "server.py").read_text(encoding="utf-8")
+        client = (PLUGIN_DIR / "WashabiClient.cs").read_text(encoding="utf-8")
+        export = (PLUGIN_DIR / "PlayniteExport.cs").read_text(encoding="utf-8")
+        plugin = (PLUGIN_DIR / "WashabiPlugin.cs").read_text(encoding="utf-8")
+
+        server_version = re.search(
+            r"^SYNC_API_VERSION = (\d+)$", server, re.MULTILINE
+        )
+        plugin_version = re.search(
+            r"const int SyncApiVersion = (\d+);", client
+        )
+        self.assertIsNotNone(server_version)
+        self.assertIsNotNone(plugin_version)
+        self.assertEqual(server_version.group(1), plugin_version.group(1))
+        server_header = re.search(
+            r'^SYNC_API_VERSION_HEADER = "([^"]+)"$', server, re.MULTILINE
+        )
+        self.assertIsNotNone(server_header)
+        self.assertIn(f'"{server_header.group(1)}"', client)
+
+        self.assertIn('[SerializationPropertyName("syncApiVersion")]', export)
+        self.assertIn("EnsureCompatibleServer", plugin)
+        self.assertIn("not compatible with this plugin", plugin)
+        self.assertIn("NotificationType.Error", plugin)
+        self.assertNotIn("Dialogs.", plugin)
+
+        snapshot_index = plugin.index("GetLibraryAsync")
+        check_index = plugin.index("EnsureCompatibleServer(snapshot")
+        prepare_index = plugin.index("PrepareGames")
+        upload_index = plugin.index("SendGamesAsync")
+        self.assertLess(snapshot_index, check_index)
+        self.assertLess(check_index, prepare_index)
+        self.assertLess(prepare_index, upload_index)
+        self.assertLess(check_index, plugin.index("SendReconcileAsync"))
 
     def test_publish_workflow_publishes_commit_image_for_release(self):
         workflow = (

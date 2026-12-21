@@ -81,13 +81,18 @@ Alternatively, follow these manual steps:
    metadata providers finish updating), the plugin reads DuplicateHider's
    duplicate groups, builds one canonical visible game per group with merged
    source libraries, computes a versioned metadata hash for each game, and
-   fetches the current Washabi identities (including `metadataHash` and
-   `missingMetadata`) from `<serverUrl>/api/sync/library`. It uploads only
+   fetches the current Washabi library snapshot (including `syncApiVersion`,
+   `metadataHash`, and `missingMetadata`) from
+   `<serverUrl>/api/sync/library`. It checks that the server's sync API
+   version matches the plugin before preparing or uploading anything; if the
+   server is incompatible (or too old to advertise a version), sync is
+   prevented without writes and an error appears under Playnite's bell icon
+   telling you to update the plugin or server. Otherwise it uploads only
    games that are new, incomplete, changed, or missing a Playnite ID in
    batches of 25 as zips of `playnite-export.json` and `thumbnails/` to
-   `<serverUrl>/api/sync/games` with `Authorization: Bearer <syncToken>`, and
-   finally reconciles hidden/removed games via
-   `<serverUrl>/api/sync/reconcile`. Each accepted batch is persisted
+   `<serverUrl>/api/sync/games` with `Authorization: Bearer <syncToken>` and
+   `X-Washabi-Sync-Api-Version: 1`, and finally reconciles hidden/removed
+   games via `<serverUrl>/api/sync/reconcile`. Each accepted batch is persisted
    immediately by `scripts/sync_playnite.py`, so a cancelled sync does not
    require already transferred games to be sent again later. No user
    interaction is required. During sync, progress is shown in Playnite's
@@ -101,17 +106,23 @@ The Extensions menu also offers **Sync library to Washabi** (manual push).
 
 The server exposes:
 
-- `GET /api/health` — returns `{"status": "ok"}`.
+- `GET /api/health` — returns
+  `{"status": "ok", "syncApiVersion": 1}`.
 
 All sync endpoints below are authenticated with `Authorization: Bearer
 <WASHABI_SYNC_TOKEN>`; missing/wrong tokens return 401 and an unconfigured
-server token returns 503.
+server token returns 503. The server advertises its sync API version as
+`syncApiVersion` and in the `X-Washabi-Sync-Api-Version` response header;
+write endpoints require a matching `X-Washabi-Sync-Api-Version: 1` request
+header and otherwise return HTTP 426 without modifying the library (see
+[decisions/0048](../decisions/0048-sync-api-version-compatibility.md)).
 
-- `GET /api/sync/library` — returns the current library entries
-  `{"games": [{"id", "title", "playniteId", "metadataHash", "missingMetadata"}]}`.
+- `GET /api/sync/library` — returns the sync API version and the current
+  library entries
+  `{"syncApiVersion": 1, "games": [{"id", "title", "playniteId", "metadataHash", "missingMetadata"}]}`.
 - `POST /api/sync/games` — incrementally adds missing games and updates
   existing games whose required metadata is missing or whose metadata hash
-  changed. Accepts:
+  changed. Requires the sync API version header. Accepts:
   - `application/zip`: archive containing `playnite-export.json` and optional
     `thumbnails/<file>` entries (used by the Playnite plugin),
   - `multipart/form-data`: an `export` part with the JSON export plus optional
@@ -128,11 +139,11 @@ server token returns 503.
   Each batch is persisted atomically and returns JSON with `added`, `updated`,
   `skipped`, and `total`. Invalid input returns HTTP 400 and leaves the
   existing library untouched. Games marked `Hidden` are ignored.
-- `POST /api/sync/reconcile` — accepts `application/json` with a Playnite export
-  whose games identify the complete current visible Playnite library (Playnite
-  `Id` and `Name` suffice; hidden entries are ignored). Removes Washabi games
-  absent from that list, prunes unused thumbnails, and returns JSON with
-  `removed` and `total`.
+- `POST /api/sync/reconcile` — requires the sync API version header and
+  accepts `application/json` with a Playnite export whose games identify the
+  complete current visible Playnite library (Playnite `Id` and `Name` suffice;
+  hidden entries are ignored). Removes Washabi games absent from that list,
+  prunes unused thumbnails, and returns JSON with `removed` and `total`.
 
 Library viewing (`/`, `/data/games.json`, thumbnails) needs no authentication.
 

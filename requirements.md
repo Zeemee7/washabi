@@ -56,6 +56,7 @@
   - If something requires the user's attention (e.g. missing configuration or errors), it's added as a message that shows under the "bell" icon in Playnite, as other plugins do.
   - The plugin does not show any dialogs or popups to display messages.
   - During synchronization, the plugin shows the progress in Playnite's status bar (like "Synced 50/233 games to Washabi").
+  - The plugin should detect automatically if the remote Washabi server and the plugin are compatible, and prevent synchronization if not.
 
 ## Deployment
 - There is a release script that can be run on the developer machine. It creates a release version with `Major.Minor.Build.Revision` scheme, using the UTC date as major (`YYYYMMDD`), the UTC time as minor (`HHMMSS`), and `0` as build and revision, for example `20261218.230055.0.0` for a version created on 2026-12-18 23:00:55 UTC. It pushes main and adds/pushes a tag on the latest commit on `main` using that version number. Everytime such a tag is pushed, a GitHub release is created. On the release page, all release artifacts can be downloaded.
