@@ -32,3 +32,6 @@ Descriptions stay in the metadata schema and sync pipeline, but
 CSS rule is removed. Overview cards show only thumbnail, title, release year,
 source libraries, and the example badge. The card's intrinsic size estimate is
 adjusted to the shorter content.
+
+Descriptions are now displayed in the game detail view; see
+[0047 — Game detail view as an accessible modal dialog](0047-game-detail-view.md).

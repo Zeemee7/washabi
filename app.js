@@ -8,6 +8,9 @@ const sortSelect = document.getElementById("game-sort");
 const sortDirectionButton = document.getElementById("sort-direction");
 const activeFilterCount = document.getElementById("active-filter-count");
 const clearFiltersButton = document.getElementById("clear-filters");
+const detailDialog = document.getElementById("game-detail");
+const detailContent = document.getElementById("game-detail-content");
+const detailCloseButton = document.getElementById("game-detail-close");
 
 const filterSelects = {
   year: document.getElementById("filter-year"),
@@ -78,6 +81,7 @@ let searchTimer = null;
 let libraryUrl = new URL(GAMES_URL, document.baseURI).href;
 let sortBy = "added";
 let sortDirection = "desc";
+let detailTrigger = null;
 
 const collator = new Intl.Collator(undefined, {
   sensitivity: "base",
@@ -212,6 +216,14 @@ function createGameCard(game) {
   const card = document.createElement("li");
   card.className = "game-card";
 
+  const trigger = document.createElement("button");
+  trigger.type = "button";
+  trigger.className = "game-card-trigger";
+  trigger.setAttribute("aria-label", `View details for ${game.title}`);
+  trigger.setAttribute("aria-haspopup", "dialog");
+  trigger.addEventListener("click", () => openGameDetail(game, trigger));
+  card.append(trigger);
+
   const thumbnail = document.createElement("img");
   thumbnail.className = "game-thumbnail";
   thumbnail.src = resolveThumbnail(game.thumbnail);
@@ -281,6 +293,217 @@ function createGameCard(game) {
 
   card.append(overlay);
   return card;
+}
+
+function formatDateAdded(value) {
+  if (typeof value !== "string" || !value.trim()) {
+    return "";
+  }
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return value.trim();
+  }
+  const datePart = new Intl.DateTimeFormat(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  }).format(date);
+  const timePart = new Intl.DateTimeFormat(undefined, {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: "UTC",
+  }).format(date);
+  return `${datePart}, ${timePart} UTC`;
+}
+
+function createDetailChips(values) {
+  const list = document.createElement("ul");
+  list.className = "game-detail-chips";
+  for (const value of values) {
+    const item = document.createElement("li");
+    item.className = "game-detail-chip";
+    item.textContent = value;
+    list.append(item);
+  }
+  return list;
+}
+
+function createDetailLinks(game) {
+  const links = storeLinks(game);
+  if (links.length === 0) {
+    return "None";
+  }
+  const list = document.createElement("ul");
+  list.className = "game-detail-links";
+  for (const link of links) {
+    let url;
+    try {
+      const parsed = new URL(link.url);
+      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+        continue;
+      }
+      url = parsed.href;
+    } catch {
+      continue;
+    }
+    const item = document.createElement("li");
+    const anchor = document.createElement("a");
+    anchor.className = "game-detail-link";
+    anchor.href = url;
+    anchor.textContent = storeLinkLabel(link);
+    anchor.title = link.url;
+    anchor.target = "_blank";
+    anchor.rel = "noopener noreferrer";
+    item.append(anchor);
+    list.append(item);
+  }
+  return list.children.length > 0 ? list : "None";
+}
+
+function createDetailField(label, content) {
+  const field = document.createElement("div");
+  field.className = "game-detail-field";
+
+  const term = document.createElement("dt");
+  term.textContent = label;
+  field.append(term);
+
+  const description = document.createElement("dd");
+  if (typeof content === "string") {
+    description.textContent = content;
+  } else {
+    description.append(content);
+  }
+  field.append(description);
+  return field;
+}
+
+function renderGameDetail(game) {
+  detailContent.replaceChildren();
+
+  const layout = document.createElement("div");
+  layout.className = "game-detail-layout";
+
+  const cover = document.createElement("figure");
+  cover.className = "game-detail-cover";
+  const thumbnail = document.createElement("img");
+  thumbnail.className = "game-detail-thumbnail";
+  thumbnail.src = resolveThumbnail(game.thumbnail);
+  thumbnail.alt = "";
+  thumbnail.width = 300;
+  thumbnail.height = 400;
+  thumbnail.addEventListener("error", () => {
+    const placeholder = resolveThumbnail(PLACEHOLDER_THUMBNAIL);
+    if (thumbnail.src !== placeholder) {
+      thumbnail.src = placeholder;
+    }
+  });
+  cover.append(thumbnail);
+  layout.append(cover);
+
+  const info = document.createElement("div");
+  info.className = "game-detail-info";
+
+  const header = document.createElement("header");
+  header.className = "game-detail-header";
+  if (game.example) {
+    const badge = document.createElement("span");
+    badge.className = "game-badge";
+    badge.textContent = "Example";
+    header.append(badge);
+  }
+  const title = document.createElement("h2");
+  title.id = "game-detail-title";
+  title.className = "game-detail-title";
+  title.textContent = game.title;
+  header.append(title);
+  info.append(header);
+
+  const descriptionText =
+    typeof game.description === "string" ? game.description.trim() : "";
+  const description = document.createElement("p");
+  description.className = "game-detail-description";
+  description.textContent = descriptionText || "No description available.";
+  info.append(description);
+
+  const metadata = document.createElement("dl");
+  metadata.className = "game-detail-metadata";
+
+  const hasYear =
+    game.year !== undefined && game.year !== null && game.year !== "";
+  metadata.append(
+    createDetailField("Release year", hasYear ? String(game.year) : "Unknown")
+  );
+
+  const score = criticScore(game);
+  metadata.append(
+    createDetailField(
+      "Critic score",
+      score !== null ? `★ ${score} / 100` : "Not rated"
+    )
+  );
+
+  const status =
+    typeof game.completionStatus === "string"
+      ? game.completionStatus.trim()
+      : "";
+  metadata.append(createDetailField("Completion status", status || "None"));
+
+  const added = formatDateAdded(game.added);
+  metadata.append(createDetailField("Date added", added || "Unknown"));
+
+  const sourceLibraries = stringList(game.sourceLibraries);
+  metadata.append(
+    createDetailField(
+      "Source libraries",
+      sourceLibraries.length > 0
+        ? createDetailChips(sourceLibraries)
+        : "None"
+    )
+  );
+
+  const categories = stringList(game.categories);
+  metadata.append(
+    createDetailField(
+      "Categories",
+      categories.length > 0 ? createDetailChips(categories) : "None"
+    )
+  );
+
+  metadata.append(createDetailField("Store links", createDetailLinks(game)));
+  info.append(metadata);
+  layout.append(info);
+
+  detailContent.append(layout);
+}
+
+function openGameDetail(game, trigger) {
+  detailTrigger = trigger || null;
+  renderGameDetail(game);
+  if (typeof detailDialog.showModal === "function") {
+    if (!detailDialog.open) {
+      detailDialog.showModal();
+    }
+  } else {
+    detailDialog.setAttribute("open", "");
+  }
+  document.body.classList.add("detail-open");
+  detailCloseButton.focus();
+}
+
+function closeGameDetail() {
+  if (typeof detailDialog.close === "function") {
+    if (detailDialog.open) {
+      detailDialog.close();
+    }
+  } else if (detailDialog.hasAttribute("open")) {
+    detailDialog.removeAttribute("open");
+    detailTrigger?.focus({ preventScroll: true });
+    detailTrigger = null;
+    document.body.classList.remove("detail-open");
+  }
 }
 
 function formatAmount(amount) {
@@ -736,6 +959,22 @@ clearFiltersButton.addEventListener("click", () => {
   }
   updateFilterIndicators();
   render();
+});
+
+detailCloseButton.addEventListener("click", closeGameDetail);
+
+detailDialog.addEventListener("click", (event) => {
+  if (event.target === detailDialog) {
+    closeGameDetail();
+  }
+});
+
+detailDialog.addEventListener("close", () => {
+  document.body.classList.remove("detail-open");
+  if (detailTrigger && document.contains(detailTrigger)) {
+    detailTrigger.focus({ preventScroll: true });
+  }
+  detailTrigger = null;
 });
 
 loadLibrary();

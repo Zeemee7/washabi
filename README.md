@@ -12,7 +12,9 @@ preserving them when quoted).
 
 Each game has a title, description, thumbnail, release year, source libraries
 (for example Steam, GOG, or Epic), critic score, date added, store links,
-completion status, and categories. The overview filters by every metadata field
+completion status, and categories. Clicking a game opens a detail dialog with
+all of its metadata, including the full description, date added, completion
+status, store links, and categories. The overview filters by every metadata field
 except title, description, and thumbnail, and can sort by title, release year,
 critic score, or date added (most recently added first by default). No game list or metadata is
 stored in the repository; until the library is synchronized, the page shows
@@ -88,4 +90,5 @@ the HTTP sync endpoint is protected by a shared token.
   - [Metadata hash v2 for extended metadata](docs/decisions/0044-metadata-hash-v2.md)
   - [Default sort by date added descending](docs/decisions/0045-default-sort-by-date-added-descending.md)
   - [Release script pushes main before tagging](docs/decisions/0046-release-script-pushes-main-before-tagging.md)
+  - [Game detail view as an accessible modal dialog](docs/decisions/0047-game-detail-view.md)
 - [Requirements](requirements.md)

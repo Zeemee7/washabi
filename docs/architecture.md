@@ -106,6 +106,7 @@ Browser
         ├── fetches data/games.json (404 or empty library -> marked example games)
         ├── renders poster cards with lazy thumbnails and bottom metadata overlay
         ├── normalized title search, metadata filters, sorting, live count
+        ├── clicking a card opens a dialog detail view with all metadata
         └── relative image paths resolved against data/games.json URL
 ```
 
@@ -128,6 +129,18 @@ Browser
   sized to show around 30 cards at 1920x1080 (up to 10 columns in a 1740px
   container) and around 4 cards on a smartphone (two columns). A status message
   reports loading and fetch errors.
+- **Game detail view:** each card carries a full-card keyboard-focusable button
+  (`aria-haspopup="dialog"`, labelled "View details for …"). Activating it opens
+  a native modal `<dialog>` populated from the in-memory game object without
+  additional requests, preserving grid scroll, search, filters, and sorting.
+  The dialog shows the cover, example badge when applicable, title, full
+  description, release year, critic score, completion status, formatted UTC
+  date added, source libraries, categories, and store links (only safe
+  `http:`/`https:` URLs, opened in a new tab with `noopener noreferrer`), with
+  explicit fallbacks for missing values. It closes via its close button,
+  Escape, or a backdrop click, locks page scrolling while open, and restores
+  focus to the triggering card. The layout is two columns on desktop and stacks
+  on narrow screens.
 - **Search and filtering:** a labeled search input filters the in-memory game
   list by title, with rendering debounced by 100ms. Titles and search terms are
   lowercased and reduced to Unicode letters and digits. Unquoted search terms
@@ -144,8 +157,9 @@ Browser
   match.
 - **Accessibility:** semantic landmarks (`header`, `main`, `footer`), `h1`–`h3`
   heading hierarchy, labeled controls, live status/count announcements, native
-  focus support, meaningful image fallbacks, and `prefers-reduced-motion`
-  handling.
+  focus support, keyboard-operable cards, a dialog labelled by the game title
+  with focus restoration, meaningful image fallbacks, and
+  `prefers-reduced-motion` handling.
 - **Design:** modern dark neon web app design language aimed at mature gamers
   with large libraries — layered near-black background with subtle neon glows
   and grid overlay, sticky translucent header with gradient divider, bold
@@ -357,8 +371,10 @@ Browser
 - `tests/test_app.py` verifies page/static assets without authentication, the
   example-game frontend setup with source libraries, normalized title search
   with stop words and quoted phrases, overview filters/sorting controls and
-  metadata fields, that library data is git-ignored/untracked, and (when a
-  generated library is present) the library schema and served local thumbnails.
+  metadata fields, the clickable game detail dialog showing all metadata with
+  documentation and responsive styles, that library data is
+  git-ignored/untracked, and (when a generated library is present) the library
+  schema and served local thumbnails.
 - `tests/test_server.py` starts `scripts/server.py` against a temporary data
   directory and verifies static serving/path restrictions, `/api/health`,
   auth/disabled states, library identity listing with metadata hashes and
@@ -432,3 +448,4 @@ Browser
 - [0044 — Metadata hash v2 for extended metadata](decisions/0044-metadata-hash-v2.md)
 - [0045 — Default sort by date added descending](decisions/0045-default-sort-by-date-added-descending.md)
 - [0046 — Release script pushes main before tagging](decisions/0046-release-script-pushes-main-before-tagging.md)
+- [0047 — Game detail view as an accessible modal dialog](decisions/0047-game-detail-view.md)

@@ -159,6 +159,54 @@ class LibraryTestCase(unittest.TestCase):
         self.assertIn("minmax(160px, 1fr)", styles)
         self.assertIn("minmax(140px, 1fr)", styles)
 
+    def test_clicking_a_game_opens_detail_view_with_all_metadata(self):
+        html = (ROOT / "index.html").read_text(encoding="utf-8")
+        script = (ROOT / "app.js").read_text(encoding="utf-8")
+        styles = (ROOT / "styles.css").read_text(encoding="utf-8")
+        self.assertIn('<dialog', html)
+        for element_id in (
+            "game-detail",
+            "game-detail-close",
+            "game-detail-content",
+        ):
+            self.assertIn(f'id="{element_id}"', html)
+        self.assertIn('aria-labelledby="game-detail-title"', html)
+        for token in (
+            "openGameDetail",
+            "renderGameDetail",
+            "closeGameDetail",
+            "game-card-trigger",
+            "showModal",
+            "game-detail-title",
+            "game-detail-description",
+            "game.description",
+            "game.completionStatus",
+            "stringList(game.categories)",
+            "createDetailLinks",
+            "storeLinks(game)",
+            "Release year",
+            "Critic score",
+            "Completion status",
+            "Date added",
+            "Source libraries",
+            "Categories",
+            "Store links",
+            "View details for",
+            'aria-haspopup", "dialog"',
+            "detailTrigger.focus",
+            "event.target === detailDialog",
+        ):
+            self.assertIn(token, script)
+        for token in (
+            ".game-card-trigger",
+            ".game-detail",
+            ".game-detail-layout",
+            ".game-detail-metadata",
+            ".game-detail-close",
+            "grid-template-columns: 1fr;",
+        ):
+            self.assertIn(token, styles)
+
     def test_library_data_is_not_part_of_repository(self):
         ignore = (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
         self.assertIn("data/games.json", ignore)
