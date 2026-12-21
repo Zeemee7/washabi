@@ -11,6 +11,7 @@ const clearFiltersButton = document.getElementById("clear-filters");
 const detailDialog = document.getElementById("game-detail");
 const detailContent = document.getElementById("game-detail-content");
 const detailCloseButton = document.getElementById("game-detail-close");
+const appVersion = document.getElementById("app-version");
 
 const filterSelects = {
   year: document.getElementById("filter-year"),
@@ -24,6 +25,7 @@ const filterSelects = {
 
 const PLACEHOLDER_THUMBNAIL = "../assets/thumbnail-placeholder.svg";
 const GAMES_URL = "data/games.json";
+const VERSION_URL = "api/version";
 const BATCH_SIZE = 60;
 const SEARCH_DEBOUNCE_MS = 100;
 
@@ -899,6 +901,27 @@ function setLibrary(loadedGames) {
   list.setAttribute("aria-busy", "false");
 }
 
+async function loadVersion() {
+  try {
+    const response = await fetch(VERSION_URL);
+    if (!response.ok) {
+      return;
+    }
+    const data = await response.json();
+    if (!data || typeof data.version !== "string") {
+      return;
+    }
+    const version = data.version.trim();
+    if (!version) {
+      return;
+    }
+    appVersion.textContent = `Version ${version}`;
+    appVersion.hidden = false;
+  } catch (error) {
+    console.error("Failed to load Washabi version:", error);
+  }
+}
+
 async function loadLibrary() {
   try {
     const response = await fetch(GAMES_URL);
@@ -977,4 +1000,5 @@ detailDialog.addEventListener("close", () => {
   detailTrigger = null;
 });
 
+loadVersion();
 loadLibrary();

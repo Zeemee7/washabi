@@ -44,8 +44,14 @@ ghcr.io/zeemee7/washabi:$<tag> ghcr.io/zeemee7/washabi:<commit-sha>`.
 Release images therefore contain the latest synchronized library for that
 commit and carry the release version required by the deployment contract.
 
-> **Update:** Generated game data no longer lives in the Docker image; it is
-> stored in the persistent `/app/data` volume of the running server
-> ([0022](0022-http-sync-endpoint-in-washabi-server.md)). The release image is
-> still retagged from the commit-SHA image published by `Publish`, which now
-> contains only application code.
+> **Update (obsolete):** Generated game data no longer lives in the Docker
+> image; it is stored in the persistent `/app/data` volume of the running
+> server ([0022](../0022-http-sync-endpoint-in-washabi-server.md)). The release
+> image is still retagged from the commit-SHA image published by `Publish`,
+> which now contains only application code.
+>
+> **Obsolete (2026-12-21):** Retagging a commit-SHA image cannot carry the
+> release version into the image, which is now required so the app can show its
+> release version. The release workflow builds the release-tagged image itself
+> with the version baked in; see
+> [0049 — Build the release Docker image with the release version baked in](../0049-build-release-image-with-version.md).

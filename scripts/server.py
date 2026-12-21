@@ -27,12 +27,14 @@ ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8000
 DEFAULT_MAX_UPLOAD_BYTES = 2 * 1024 * 1024 * 1024
+DEFAULT_VERSION = "dev"
 SYNC_API_VERSION = 1
 SYNC_API_VERSION_HEADER = "X-Washabi-Sync-Api-Version"
 SYNC_LIBRARY_PATH = "/api/sync/library"
 SYNC_GAMES_PATH = "/api/sync/games"
 SYNC_RECONCILE_PATH = "/api/sync/reconcile"
 HEALTH_PATH = "/api/health"
+VERSION_PATH = "/api/version"
 
 STATIC_FILES = {"/index.html", "/styles.css", "/app.js"}
 
@@ -47,11 +49,13 @@ class WashabiServer(ThreadingHTTPServer):
         data_dir: Path,
         sync_token: str | None,
         max_upload_bytes: int = DEFAULT_MAX_UPLOAD_BYTES,
+        version: str = DEFAULT_VERSION,
     ) -> None:
         self.site_root = Path(site_root).resolve()
         self.data_dir = Path(data_dir).resolve()
         self.sync_token = sync_token or None
         self.max_upload_bytes = max_upload_bytes
+        self.version = version.strip() or DEFAULT_VERSION
         self.sync_lock = threading.Lock()
         super().__init__(server_address, WashabiHandler)
 
@@ -171,6 +175,14 @@ class WashabiHandler(BaseHTTPRequestHandler):
             self._send_json(
                 HTTPStatus.OK,
                 {"status": "ok", "syncApiVersion": SYNC_API_VERSION},
+                send_body=send_body,
+            )
+            return
+
+        if path == VERSION_PATH:
+            self._send_json(
+                HTTPStatus.OK,
+                {"version": self.washabi_server.version},
                 send_body=send_body,
             )
             return
@@ -484,11 +496,22 @@ def create_server(
     data_dir: str | Path | None = None,
     sync_token: str | None = None,
     max_upload_bytes: int = DEFAULT_MAX_UPLOAD_BYTES,
+    version: str | None = None,
 ) -> WashabiServer:
     root = Path(site_root) if site_root is not None else ROOT
     data = Path(data_dir) if data_dir is not None else root / "data"
+    resolved_version = (
+        version
+        if version is not None
+        else os.environ.get("WASHABI_VERSION", DEFAULT_VERSION)
+    )
     return WashabiServer(
-        (host, port), root, data, sync_token, max_upload_bytes=max_upload_bytes
+        (host, port),
+        root,
+        data,
+        sync_token,
+        max_upload_bytes=max_upload_bytes,
+        version=resolved_version,
     )
 
 

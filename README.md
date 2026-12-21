@@ -33,7 +33,8 @@ own and aborts with a Playnite notification if they are incompatible. The server
 stores the library in a persistent data volume. Releases are triggered from the
 developer machine with a UTC date-and-time based release version tag and
 publish a GitHub release with the versioned Playnite extension plus a
-release-tagged Docker image.
+release-tagged Docker image. The app shows its release version as subtle
+information in the footer.
 
 The app is publicly available at <https://games.simon-erhardt.de> as part of
 the `simon-erhardt.de` server; integrating and deploying it there is handled
@@ -66,7 +67,7 @@ the HTTP sync endpoint is protected by a shared token.
   - [Provide the Playnite plugin as a GitHub Actions artifact (obsolete)](docs/decisions/obsolete/0018-playnite-plugin-as-github-artifact.md)
   - [TrunkVer release tags and automated GitHub releases (obsolete)](docs/decisions/obsolete/0019-trunkver-release-tags-and-automated-github-releases.md)
   - [Map the TrunkVer release tag to a numeric Playnite plugin version (obsolete)](docs/decisions/obsolete/0020-playnite-plugin-version-mapping.md)
-  - [Tag the release Docker image from the commit-SHA image build](docs/decisions/0021-docker-release-image-retagged-from-main-build.md)
+  - [Tag the release Docker image from the commit-SHA image build (obsolete)](docs/decisions/obsolete/0021-docker-release-image-retagged-from-main-build.md)
   - [HTTP sync endpoint in the Washabi server](docs/decisions/0022-http-sync-endpoint-in-washabi-server.md)
   - [Python standard-library HTTP server replacing nginx](docs/decisions/0023-python-stdlib-http-server.md)
   - [Incremental, resumable Playnite synchronization (obsolete)](docs/decisions/obsolete/0024-incremental-resumable-playnite-sync.md)
@@ -94,4 +95,6 @@ the HTTP sync endpoint is protected by a shared token.
   - [Release script pushes main before tagging](docs/decisions/0046-release-script-pushes-main-before-tagging.md)
   - [Game detail view as an accessible modal dialog](docs/decisions/0047-game-detail-view.md)
   - [Sync API version compatibility check](docs/decisions/0048-sync-api-version-compatibility.md)
+  - [Build the release Docker image with the release version baked in](docs/decisions/0049-build-release-image-with-version.md)
+  - [Show the release version subtly in the footer via an API endpoint](docs/decisions/0050-version-in-footer-via-version-endpoint.md)
 - [Requirements](requirements.md)

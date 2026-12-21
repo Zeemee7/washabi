@@ -828,6 +828,11 @@ body.detail-open {
 }
 
 .site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
   padding: 1.5rem 0 2.25rem;
   border-top: 1px solid var(--border);
   color: var(--muted);
@@ -843,6 +848,13 @@ body.detail-open {
 .site-footer em {
   color: var(--neon);
   font-style: normal;
+}
+
+.app-version {
+  color: var(--muted);
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  opacity: 0.65;
 }
 
 @media (max-width: 720px) {

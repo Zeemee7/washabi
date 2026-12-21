@@ -12,9 +12,10 @@ Then open <http://localhost:8000>. The repository contains no game data, so
 the page shows the marked example games until you synchronize a Playnite
 export or library. The sync API is enabled when `WASHABI_SYNC_TOKEN` is set;
 without it the page is still served, but the `/api/sync/*` endpoints return
-HTTP 503. Useful server options: `--host`, `--port`, `--data-dir`, and
-`--site-root` (defaults: `127.0.0.1`, `8000`, `<repo>/data`, and the repository
-root).
+HTTP 503. The footer shows the version reported by `GET /api/version`; set
+`WASHABI_VERSION` to override the local `dev` default. Useful server options:
+`--host`, `--port`, `--data-dir`, and `--site-root` (defaults: `127.0.0.1`,
+`8000`, `<repo>/data`, and the repository root).
 
 ## Tests
 
@@ -108,6 +109,8 @@ The server exposes:
 
 - `GET /api/health` — returns
   `{"status": "ok", "syncApiVersion": 1}`.
+- `GET /api/version` — public; returns `{"version": "<release version>"}` from
+  `WASHABI_VERSION` (default `dev`).
 
 All sync endpoints below are authenticated with `Authorization: Bearer
 <WASHABI_SYNC_TOKEN>`; missing/wrong tokens return 401 and an unconfigured
@@ -187,11 +190,12 @@ triggers `.github/workflows/release.yml`, which validates the release version
 and that its commit is on `main`, runs the tests, stamps the same version into
 the Playnite plugin manifest, builds the plugin with the release version as
 its DLL file version and informational version, packages the plugin
-(`extension.yaml`, `logo.png`, `Washabi.Playnite.dll`), tags the
-commit's Docker image with the release version, and creates a GitHub release
-with generated notes and the plugin zip attached. Only create releases whose commit has already been published
-successfully by the `Publish` workflow (the release workflow waits for the
-commit image to appear).
+(`extension.yaml`, `logo.png`, `Washabi.Playnite.dll`), builds and pushes the
+Docker image with `WASHABI_VERSION=<version>` tagged with the release version,
+and creates a GitHub release with generated notes and the plugin zip attached.
+The release image therefore displays its release version in the app footer.
+The `Publish` workflow still publishes `latest` and commit-SHA images on every
+push to `main`; those images report `dev`.
 
 ## Deployment
 
@@ -200,8 +204,10 @@ The project ships a `Dockerfile` based on `python:3.13-alpine` that runs
 (and via manual dispatch), `.github/workflows/publish.yml` runs the tests and
 publishes the image to GitHub Container Registry as
 `ghcr.io/zeemee7/washabi` with the tags `latest` and the commit SHA. The
-release workflow in `.github/workflows/release.yml` tags that commit image with
-the release version (see the Releasing section).
+release workflow in `.github/workflows/release.yml` builds and publishes the
+release image tagged with the release version and the same version baked in as
+`WASHABI_VERSION` (see the Releasing section). Local builds default to `dev`;
+pass `--build-arg WASHABI_VERSION=<version>` to override.
 
 The server stores the synchronized library incrementally in `/app/data`,
 declared as a volume. Mount persistent storage there so the game library and

@@ -14,6 +14,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import server  # noqa: E402
 
 TOKEN = "test-sync-token"
+RELEASE_VERSION = "20261218.230055.0.0"
 
 
 class WashabiServerTestCase(unittest.TestCase):
@@ -27,6 +28,7 @@ class WashabiServerTestCase(unittest.TestCase):
             site_root=ROOT,
             data_dir=self.data_dir,
             sync_token=TOKEN,
+            version=RELEASE_VERSION,
         )
         self.base_url = f"http://127.0.0.1:{self.httpd.server_address[1]}"
         self.thread = threading.Thread(target=self.httpd.serve_forever, daemon=True)
@@ -143,6 +145,10 @@ class WashabiServerTestCase(unittest.TestCase):
             json.loads(body),
             {"status": "ok", "syncApiVersion": server.SYNC_API_VERSION},
         )
+
+        status, body = self.request("/api/version")
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(body), {"version": RELEASE_VERSION})
 
         status, _ = self.request("/scripts/server.py")
         self.assertEqual(status, 404)

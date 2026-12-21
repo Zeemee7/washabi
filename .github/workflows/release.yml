@@ -81,22 +81,16 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Tag Docker image with release version
-        env:
-          IMAGE: ghcr.io/zeemee7/washabi
-        run: |
-          set -euo pipefail
-          for _ in $(seq 1 30); do
-            if docker buildx imagetools inspect "$IMAGE:$GITHUB_SHA" >/dev/null 2>&1; then
-              docker buildx imagetools create \
-                --tag "$IMAGE:$GITHUB_REF_NAME" \
-                "$IMAGE:$GITHUB_SHA"
-              exit 0
-            fi
-            sleep 10
-          done
-          echo "Image $IMAGE:$GITHUB_SHA was not published by the main workflow." >&2
-          exit 1
+      - name: Build and publish release Docker image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          tags: ghcr.io/zeemee7/washabi:${{ github.ref_name }}
+          build-args: |
+            WASHABI_VERSION=${{ github.ref_name }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
 
       - name: Create GitHub release
         env:

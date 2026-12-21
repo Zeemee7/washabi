@@ -72,6 +72,7 @@ Washabi server (scripts/server.py, Python standard library)
   ├── ThreadingHTTPServer on port 80 (Docker) or 8000 (local default)
   ├── static frontend: index.html, styles.css, app.js, assets/, data/
   ├── GET /api/health (public; includes syncApiVersion)
+  ├── GET /api/version (public; release version from WASHABI_VERSION, default dev)
   ├── GET /api/sync/library (Bearer token from WASHABI_SYNC_TOKEN;
   │     includes syncApiVersion)
   ├── POST /api/sync/games (Bearer; matching X-Washabi-Sync-Api-Version;
@@ -93,7 +94,8 @@ GitHub repository (washabi) + GitHub Actions
   │     ├── validates release version tag and that its commit is on main
   │     ├── runs tests, stamps version into extension.yaml
   │     ├── builds plugin and attaches washabi-playnite-plugin-<tag>.zip
-  │     ├── retags commit-SHA image to ghcr.io/zeemee7/washabi:<version>
+  │     ├── builds Docker image with WASHABI_VERSION=<version> and pushes
+  │     │     ghcr.io/zeemee7/washabi:<version>
   │     └── creates GitHub release with generated notes and plugin zip
   └── Dockerfile
         └── python:3.13-alpine running scripts/server.py as non-root user
@@ -110,6 +112,7 @@ External simon-erhardt.de deployment (outside this project)
 Browser
   └── static site (index.html, styles.css, app.js, assets/)
         ├── fetches data/games.json (404 or empty library -> marked example games)
+        ├── fetches api/version and shows the release version subtly in the footer
         ├── renders poster cards with lazy thumbnails and bottom metadata overlay
         ├── normalized title search, metadata filters, sorting, live count
         ├── clicking a card opens a dialog detail view with all metadata
@@ -178,6 +181,11 @@ Browser
   critic scores, date-added values, store links, completion statuses,
   categories, and source libraries, marked with an "Example" badge and replaced
   as soon as real games are synchronized.
+- **Release version:** on load, `app.js` fetches `GET /api/version` and shows
+  `Version <version>` in the footer as small, muted, reduced-opacity monospace
+  text aligned to the right of the brand line. The element stays hidden until
+  the version is loaded and if the request fails. In local development the
+  version is `dev`; release images bake in `WASHABI_VERSION`.
 
 ### Playnite synchronization
 
@@ -247,7 +255,9 @@ Browser
   GitHub API dependency in the plugin.
 - **HTTP server:** `scripts/server.py` serves the frontend from the repository
   root (frontend files, `assets/`, and the data directory only; no directory
-  listings) and exposes `GET /api/health` plus the sync API. All sync endpoints
+  listings) and exposes `GET /api/health`, `GET /api/version` (public,
+  returning `{"version": "..."}` from the `WASHABI_VERSION` environment
+  variable, default `dev`), plus the sync API. All sync endpoints
   require the `WASHABI_SYNC_TOKEN` environment variable and matching Bearer
   token; if no token is configured they return 503. Sync API version `1` is
   advertised in the `syncApiVersion` field of `/api/health` and
@@ -331,8 +341,10 @@ Browser
   runs `scripts/server.py` as a non-root user on port 80. It copies
   `index.html`, `styles.css`, `app.js`, `assets/`, `scripts/server.py`, and
   `scripts/sync_playnite.py`; creates and owns `/app/data`, declares it as a
-  `VOLUME`, and sets `WASHABI_DATA_DIR=/app/data`. `.dockerignore` keeps
-  unrelated repository files out of the build context.
+  `VOLUME`, and sets `WASHABI_DATA_DIR=/app/data`. A `WASHABI_VERSION` build
+  argument (default `dev`) is exposed as an environment variable so the server
+  can report its release version. `.dockerignore` keeps unrelated repository
+  files out of the build context.
 - **Continuous integration:** `.github/workflows/publish.yml` runs on every
   push to `main` and via `workflow_dispatch`: runs the test suite, builds the
   Playnite plugin in Release configuration with the .NET SDK, then builds the
@@ -344,8 +356,12 @@ Browser
   `.github/workflows/release.yml` validates the tag/commit, runs tests, stamps
   the version into `extension.yaml`, builds the plugin with the version as DLL
   file/informational version, packages it with `extension.yaml`, `logo.png`,
-  and `Washabi.Playnite.dll`, retags the commit-SHA Docker image with the
-  release version, and creates a GitHub release with the plugin zip attached.
+  and `Washabi.Playnite.dll`, builds and pushes the release Docker image with
+  `WASHABI_VERSION=<version>` tagged with the release version, and creates a
+  GitHub release with the plugin zip attached. The main `Publish` workflow
+  keeps publishing `latest` and commit-SHA images with the `dev` version
+  default; see
+  [0049](decisions/0049-build-release-image-with-version.md).
 - **Local Playnite plugin install:** `scripts/install_plugin.py` uses the
   authenticated GitHub CLI (`gh release download`) to fetch the latest GitHub
   release's `washabi-playnite-plugin-<version>.zip`, validates and extracts
@@ -388,12 +404,14 @@ Browser
   example-game frontend setup with source libraries, normalized title search
   with stop words and quoted phrases, overview filters/sorting controls and
   metadata fields, the clickable game detail dialog showing all metadata with
-  documentation and responsive styles, that library data is
+  documentation and responsive styles, the subtle footer release-version
+  display and its `api/version` fetch, that library data is
   git-ignored/untracked, and (when a generated library is present) the library
   schema and served local thumbnails.
 - `tests/test_server.py` starts `scripts/server.py` against a temporary data
   directory and verifies static serving/path restrictions, `/api/health`,
-  advertised sync API version and rejection of missing/mismatched version
+  `/api/version` returning the configured release version, advertised sync API
+  version and rejection of missing/mismatched version
   headers without writes, auth/disabled states, library identity listing with
   metadata hashes and `missingMetadata`, incremental JSON/multipart/zip
   additions and updates, extended metadata storage, plugin-supplied hash
@@ -411,8 +429,9 @@ Browser
   references, `OnLibraryUpdated`, DuplicateHider integration, metadata hash
   computation (`v2`), extended export fields, zip batches, reconcile,
   sync API compatibility check before any upload/reconcile and matching
-  server/plugin version constants, Dockerfile volume, and publish/release
-  workflows.
+  server/plugin version constants, Dockerfile volume and `WASHABI_VERSION`
+  build argument, and publish/release workflows including the versioned
+  release Docker image build.
 - `tests/test_release.py` verifies release version validation, manifest
   stamping, and `scripts/release.sh`.
 - `tests/test_install_plugin.py` verifies the default install target, GitHub
@@ -442,7 +461,7 @@ Browser
 - [0018 — Provide the Playnite plugin as a GitHub Actions artifact (obsolete)](decisions/obsolete/0018-playnite-plugin-as-github-artifact.md)
 - [0019 — TrunkVer release tags and automated GitHub releases (obsolete)](decisions/obsolete/0019-trunkver-release-tags-and-automated-github-releases.md)
 - [0020 — Map the TrunkVer release tag to a numeric Playnite plugin version (obsolete)](decisions/obsolete/0020-playnite-plugin-version-mapping.md)
-- [0021 — Tag the release Docker image from the commit-SHA image build](decisions/0021-docker-release-image-retagged-from-main-build.md)
+- [0021 — Tag the release Docker image from the commit-SHA image build (obsolete)](decisions/obsolete/0021-docker-release-image-retagged-from-main-build.md)
 - [0022 — HTTP sync endpoint in the Washabi server](decisions/0022-http-sync-endpoint-in-washabi-server.md)
 - [0023 — Python standard-library HTTP server replacing nginx](decisions/0023-python-stdlib-http-server.md)
 - [0024 — Incremental, resumable Playnite synchronization (obsolete)](decisions/obsolete/0024-incremental-resumable-playnite-sync.md)
@@ -470,3 +489,5 @@ Browser
 - [0046 — Release script pushes main before tagging](decisions/0046-release-script-pushes-main-before-tagging.md)
 - [0047 — Game detail view as an accessible modal dialog](decisions/0047-game-detail-view.md)
 - [0048 — Sync API version compatibility check](decisions/0048-sync-api-version-compatibility.md)
+- [0049 — Build the release Docker image with the release version baked in](decisions/0049-build-release-image-with-version.md)
+- [0050 — Show the release version subtly in the footer via an API endpoint](decisions/0050-version-in-footer-via-version-endpoint.md)

@@ -199,6 +199,8 @@ class PlaynitePluginTestCase(unittest.TestCase):
         self.assertIn("/app/data", dockerfile)
         self.assertIn("VOLUME", dockerfile)
         self.assertIn("WASHABI_DATA_DIR", dockerfile)
+        self.assertIn("ARG WASHABI_VERSION=dev", dockerfile)
+        self.assertIn("WASHABI_VERSION=${WASHABI_VERSION}", dockerfile)
 
     def test_release_workflow_packages_plugin_and_creates_release(self):
         workflow = (
@@ -209,7 +211,10 @@ class PlaynitePluginTestCase(unittest.TestCase):
         self.assertIn("--generate-notes", workflow)
         self.assertIn("scripts/plugin_release.py stamp-manifest", workflow)
         self.assertIn("ghcr.io/zeemee7/washabi", workflow)
-        self.assertIn("$IMAGE:$GITHUB_REF_NAME", workflow)
+        self.assertIn("docker/build-push-action@", workflow)
+        self.assertIn("ghcr.io/zeemee7/washabi:${{ github.ref_name }}", workflow)
+        self.assertIn("WASHABI_VERSION=${{ github.ref_name }}", workflow)
+        self.assertNotIn("imagetools create", workflow)
         for filename in (
             "extension.yaml",
             "logo.png",

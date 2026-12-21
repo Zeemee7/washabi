@@ -222,6 +222,18 @@ class LibraryTestCase(unittest.TestCase):
             self.assertNotIn("data/games.json", tracked)
             self.assertFalse(any(line.startswith("data/thumbnails/") for line in tracked))
 
+    def test_release_version_is_shown_as_subtle_footer_information(self):
+        html = (ROOT / "index.html").read_text(encoding="utf-8")
+        script = (ROOT / "app.js").read_text(encoding="utf-8")
+        styles = (ROOT / "styles.css").read_text(encoding="utf-8")
+        self.assertIn('id="app-version"', html)
+        self.assertIn('class="app-version"', html)
+        self.assertIn('const VERSION_URL = "api/version";', script)
+        self.assertIn("loadVersion()", script)
+        self.assertIn("`Version ${version}`", script)
+        self.assertIn(".app-version", styles)
+        self.assertIn("opacity: 0.65;", styles)
+
     def test_static_assets_are_served(self):
         for path in (
             "/styles.css",
