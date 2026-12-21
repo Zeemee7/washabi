@@ -112,7 +112,7 @@ External simon-erhardt.de deployment (outside this project)
 Browser
   └── static site (index.html, styles.css, app.js, assets/)
         ├── fetches data/games.json (404 or empty library -> marked example games)
-        ├── fetches api/version and shows the release version subtly in the footer
+        ├── fetches api/version and shows the release version in a fixed viewport badge
         ├── renders poster cards with lazy thumbnails and bottom metadata overlay
         ├── normalized title search, metadata filters, sorting, live count
         ├── clicking a card opens a dialog detail view with all metadata
@@ -182,10 +182,11 @@ Browser
   categories, and source libraries, marked with an "Example" badge and replaced
   as soon as real games are synchronized.
 - **Release version:** on load, `app.js` fetches `GET /api/version` and shows
-  `Version <version>` in the footer as small, muted, reduced-opacity monospace
-  text aligned to the right of the brand line. The element stays hidden until
-  the version is loaded and if the request fails. In local development the
-  version is `dev`; release images bake in `WASHABI_VERSION`.
+  `Version <version>` as a fixed, small, muted, reduced-opacity monospace
+  badge in the bottom-right viewport corner, visible without scrolling and
+  ignoring pointer events. The element stays hidden until the version is
+  loaded and if the request fails. In local development the version is `dev`;
+  release images bake in `WASHABI_VERSION`.
 
 ### Playnite synchronization
 
@@ -404,8 +405,9 @@ Browser
   example-game frontend setup with source libraries, normalized title search
   with stop words and quoted phrases, overview filters/sorting controls and
   metadata fields, the clickable game detail dialog showing all metadata with
-  documentation and responsive styles, the subtle footer release-version
-  display and its `api/version` fetch, that library data is
+  documentation and responsive styles, the subtle fixed-corner release-version
+  display visible without scrolling and its `api/version` fetch, that library
+  data is
   git-ignored/untracked, and (when a generated library is present) the library
   schema and served local thumbnails.
 - `tests/test_server.py` starts `scripts/server.py` against a temporary data
@@ -491,3 +493,4 @@ Browser
 - [0048 — Sync API version compatibility check](decisions/0048-sync-api-version-compatibility.md)
 - [0049 — Build the release Docker image with the release version baked in](decisions/0049-build-release-image-with-version.md)
 - [0050 — Show the release version subtly in the footer via an API endpoint](decisions/0050-version-in-footer-via-version-endpoint.md)
+- [0051 — Keep the release version visible in a fixed viewport corner](decisions/0051-fixed-corner-version-badge.md)

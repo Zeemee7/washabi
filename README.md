@@ -34,7 +34,7 @@ stores the library in a persistent data volume. Releases are triggered from the
 developer machine with a UTC date-and-time based release version tag and
 publish a GitHub release with the versioned Playnite extension plus a
 release-tagged Docker image. The app shows its release version as subtle
-information in the footer.
+information in a fixed corner of the viewport, visible without scrolling.
 
 The app is publicly available at <https://games.simon-erhardt.de> as part of
 the `simon-erhardt.de` server; integrating and deploying it there is handled
@@ -97,4 +97,5 @@ the HTTP sync endpoint is protected by a shared token.
   - [Sync API version compatibility check](docs/decisions/0048-sync-api-version-compatibility.md)
   - [Build the release Docker image with the release version baked in](docs/decisions/0049-build-release-image-with-version.md)
   - [Show the release version subtly in the footer via an API endpoint](docs/decisions/0050-version-in-footer-via-version-endpoint.md)
+  - [Keep the release version visible in a fixed viewport corner](docs/decisions/0051-fixed-corner-version-badge.md)
 - [Requirements](requirements.md)

@@ -828,11 +828,6 @@ body.detail-open {
 }
 
 .site-footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.5rem 1rem;
   padding: 1.5rem 0 2.25rem;
   border-top: 1px solid var(--border);
   color: var(--muted);
@@ -851,10 +846,25 @@ body.detail-open {
 }
 
 .app-version {
+  position: fixed;
+  right: max(0.75rem, env(safe-area-inset-right));
+  bottom: max(0.75rem, env(safe-area-inset-bottom));
+  z-index: 20;
+  margin: 0;
+  padding: 0.2rem 0.5rem;
   color: var(--muted);
+  background: rgba(7, 8, 12, 0.72);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-family: var(--mono);
   font-size: 0.68rem;
   letter-spacing: 0.04em;
+  line-height: 1.4;
   opacity: 0.65;
+  white-space: nowrap;
+  pointer-events: none;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 @media (max-width: 720px) {

@@ -32,7 +32,7 @@
   - "Doom"
   - "Dune 2"
   - "Goblins 3"
-- Washabi's release version is shown as subtle information.
+- Washabi's release version is shown as subtle information that is visible without scrolling.
 
 ## Playnite integration
 - The user's game library present in [Playnite](github.com/JosefNemec/Playnite) is synchronized with the Washabi game library:

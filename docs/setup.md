@@ -12,7 +12,8 @@ Then open <http://localhost:8000>. The repository contains no game data, so
 the page shows the marked example games until you synchronize a Playnite
 export or library. The sync API is enabled when `WASHABI_SYNC_TOKEN` is set;
 without it the page is still served, but the `/api/sync/*` endpoints return
-HTTP 503. The footer shows the version reported by `GET /api/version`; set
+HTTP 503. A subtle fixed badge in the bottom-right corner shows the version
+reported by `GET /api/version`, visible without scrolling; set
 `WASHABI_VERSION` to override the local `dev` default. Useful server options:
 `--host`, `--port`, `--data-dir`, and `--site-root` (defaults: `127.0.0.1`,
 `8000`, `<repo>/data`, and the repository root).
@@ -193,7 +194,8 @@ its DLL file version and informational version, packages the plugin
 (`extension.yaml`, `logo.png`, `Washabi.Playnite.dll`), builds and pushes the
 Docker image with `WASHABI_VERSION=<version>` tagged with the release version,
 and creates a GitHub release with generated notes and the plugin zip attached.
-The release image therefore displays its release version in the app footer.
+The release image therefore displays its release version in the fixed
+viewport-corner badge.
 The `Publish` workflow still publishes `latest` and commit-SHA images on every
 push to `main`; those images report `dev`.
 

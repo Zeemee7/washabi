@@ -36,3 +36,9 @@ development). The frontend fetches this endpoint on load and shows
 line in small, muted, reduced-opacity monospace text. The element is hidden
 until the version is loaded and stays hidden on fetch failure so that version
 display never interferes with the library.
+
+> **Update:** The requirements now demand that the version is visible without
+> scrolling, so placing it in the normal footer flow is no longer sufficient.
+> The version is still obtained from `GET /api/version`, but it is shown as a
+> fixed viewport-corner badge; see
+> [0051 — Keep the release version visible in a fixed viewport corner](0051-fixed-corner-version-badge.md).

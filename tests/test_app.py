@@ -222,7 +222,7 @@ class LibraryTestCase(unittest.TestCase):
             self.assertNotIn("data/games.json", tracked)
             self.assertFalse(any(line.startswith("data/thumbnails/") for line in tracked))
 
-    def test_release_version_is_shown_as_subtle_footer_information(self):
+    def test_release_version_is_subtle_and_visible_without_scrolling(self):
         html = (ROOT / "index.html").read_text(encoding="utf-8")
         script = (ROOT / "app.js").read_text(encoding="utf-8")
         styles = (ROOT / "styles.css").read_text(encoding="utf-8")
@@ -233,6 +233,11 @@ class LibraryTestCase(unittest.TestCase):
         self.assertIn("`Version ${version}`", script)
         self.assertIn(".app-version", styles)
         self.assertIn("opacity: 0.65;", styles)
+        version_rule = styles.split(".app-version {", 1)[1].split("}", 1)[0]
+        self.assertIn("position: fixed;", version_rule)
+        self.assertIn("bottom: max(0.75rem, env(safe-area-inset-bottom));", version_rule)
+        self.assertIn("right: max(0.75rem, env(safe-area-inset-right));", version_rule)
+        self.assertIn("pointer-events: none;", version_rule)
 
     def test_static_assets_are_served(self):
         for path in (
